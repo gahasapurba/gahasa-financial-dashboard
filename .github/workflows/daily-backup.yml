@@ -1,0 +1,56 @@
+name: Backup Database Supabase (Terenkripsi)
+
+on:
+  schedule:
+    # Setiap hari 02:00 WIB (19:00 UTC)
+    - cron: '0 19 * * *'
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Label
+        id: meta
+        run: |
+          echo "TIMESTAMP=$(date +'%Y-%m-%d_%H%M%S')" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "schedule" ]; then echo "TAG=SYSTEM" >> "$GITHUB_OUTPUT"; else echo "TAG=MANUAL" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Backup database
+        env:
+          SUPABASE_MGMT_TOKEN: ${{ secrets.SUPABASE_MGMT_TOKEN }}
+          TRIGGER_TAG: ${{ steps.meta.outputs.TAG }}
+        run: node scripts/backup-db.cjs
+
+      # Repo ini publik: artifact Actions bisa diunduh akun GitHub mana pun, dan
+      # isinya data keuangan pribadi. Backup WAJIB dienkripsi (AES-256 + PBKDF2,
+      # passphrase di secret BACKUP_PASSPHRASE). Tanpa secret, workflow gagal
+      # alih-alih mengunggah data mentah.
+      - name: Enkripsi (AES-256)
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          ARCHIVE: gahasa-finance-backup-${{ steps.meta.outputs.TAG }}-${{ steps.meta.outputs.TIMESTAMP }}
+        run: |
+          if [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Secret BACKUP_PASSPHRASE belum diset. Backup TIDAK diunggah agar data tidak bocor."
+            exit 1
+          fi
+          DB_JSON=$(ls backups/database_*.json | head -1)
+          mkdir -p encrypted
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -salt -pass env:BACKUP_PASSPHRASE \
+            -in "$DB_JSON" -out "encrypted/$ARCHIVE-database.json.enc"
+          rm -rf backups
+          ls -lh encrypted
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gahasa-finance-backup-${{ steps.meta.outputs.TAG }}-${{ steps.meta.outputs.TIMESTAMP }}-database
+          path: encrypted/*.enc
+          if-no-files-found: error
+          retention-days: 30

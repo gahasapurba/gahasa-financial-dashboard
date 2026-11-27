@@ -35,3 +35,10 @@ october_2026_transactions.json
 *.njsproj
 *.sln
 *.sw?
+
+# Skrip repo (pengecualian dari *.cjs di atas)
+!scripts/*.cjs
+
+# Backup lokal tidak boleh masuk Git (berisi data keuangan)
+backups/
+encrypted/
