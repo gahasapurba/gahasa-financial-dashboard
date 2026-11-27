@@ -9,7 +9,7 @@ import GeminiChatSyncModal from './components/GeminiChatSyncModal';
 import SupabaseModal from './components/SupabaseModal';
 import AuthLockModal from './components/AuthLockModal';
 import PrivacyPinModal from './components/PrivacyPinModal';
-import { isSessionUnlocked, lockSession, isPrivacyUnlocked, lockPrivacy } from './lib/securityService';
+import { getCurrentSession, onAuthChange, signOut, isPrivacyUnlocked, lockPrivacy } from './lib/securityService';
 import { 
   getTransactions, 
   addTransaction, 
@@ -21,6 +21,7 @@ import {
   getAssets, 
   updateAsset, 
   getCategories, 
+  getFinanceProfile,
   calculateDynamicLiquidAccounts, 
   testSupabaseConnection 
 } from './lib/dataStore';
@@ -81,7 +82,11 @@ export default function App() {
   const [isDbModalOpen, setIsDbModalOpen] = useState(false);
 
   // Auth & Privacy State
-  const [isLocked, setIsLocked] = useState(() => !isSessionUnlocked());
+  // Terkunci sampai sesi Supabase Auth terkonfirmasi. Database menolak semua
+  // akses tanpa sesi pemilik (RLS), jadi data tidak dimuat sebelum login.
+  const [isLocked, setIsLocked] = useState(true);
+  const [financeProfile, setFinanceProfile] = useState(null);
+  const [loadError, setLoadError] = useState('');
   const [hideValues, setHideValues] = useState(() => {
     // Default disembunyikan kecuali session privacy sudah di-unlock
     return !isPrivacyUnlocked();
@@ -100,7 +105,7 @@ export default function App() {
 
   const handlePrivacyToggleClick = () => {
     if (hideValues) {
-      // Sedang tersembunyi (hide) -> Ingin melihat (view): Minta PIN 0
+      // Sedang tersembunyi (hide) -> Ingin melihat (view): minta PIN
       setIsPrivacyModalOpen(true);
     } else {
       // Sedang terbuka (view) -> Langsung kunci/sembunyikan (hide) tanpa minta PIN
@@ -121,37 +126,73 @@ export default function App() {
     }
   };
 
-  const handleLockSession = () => {
-    lockSession();
+  const clearData = () => {
+    setTransactions([]);
+    setBudgetingList([]);
+    setAssets([]);
+    setCategories([]);
+    setFinanceProfile(null);
+    setSupabaseConnected(false);
+  };
+
+  const handleLockSession = async () => {
     lockPrivacy();
     setHideValues(true);
     setIsLocked(true);
+    clearData();
+    try { await signOut(); } catch (err) { console.error('Gagal logout:', err); }
   };
+
+  // Sesi login: pulihkan sesi yang tersimpan, dan kunci lagi bila sesi
+  // berakhir (logout, token kedaluwarsa, atau logout dari tab lain).
+  useEffect(() => {
+    let active = true;
+    getCurrentSession().then(session => {
+      if (active && session) setIsLocked(false);
+    });
+    const unsubscribe = onAuthChange(session => {
+      if (!session) {
+        setIsLocked(true);
+        setHideValues(true);
+        clearData();
+      }
+    });
+    return () => { active = false; unsubscribe(); };
+  }, []);
 
   // Load initial data
   const loadAllData = async (targetYear = selectedYear) => {
-    const [txs, bud, asts, cats, conn] = await Promise.all([
-      getTransactions(),
-      getBudgeting(targetYear),
-      getAssets(),
-      getCategories(),
-      testSupabaseConnection()
-    ]);
-    setTransactions(txs);
-    setBudgetingList(bud);
-    setAssets(asts);
-    setCategories(cats);
-    setSupabaseConnected(conn.connected);
+    setLoadError('');
+    try {
+      const [txs, bud, asts, cats, profile] = await Promise.all([
+        getTransactions(),
+        getBudgeting(targetYear),
+        getAssets(),
+        getCategories(),
+        getFinanceProfile()
+      ]);
+      setTransactions(txs);
+      setBudgetingList(bud);
+      setAssets(asts);
+      setCategories(cats);
+      setFinanceProfile(profile);
+      setSupabaseConnected(true);
+    } catch (err) {
+      setSupabaseConnected(false);
+      setLoadError(err?.message || 'Gagal memuat data.');
+      const conn = await testSupabaseConnection();
+      setSupabaseConnected(conn.connected);
+    }
   };
 
   useEffect(() => {
-    loadAllData(selectedYear);
-  }, [selectedYear]);
+    if (!isLocked) loadAllData(selectedYear);
+  }, [selectedYear, isLocked]);
 
   // 1. Hitung Akun Tabungan Likuid Bank Jago Secara Dinamis dari Akumulasi Budget
   const liquidData = useMemo(() => {
-    return calculateDynamicLiquidAccounts(budgetingList);
-  }, [budgetingList]);
+    return calculateDynamicLiquidAccounts(budgetingList, financeProfile);
+  }, [budgetingList, financeProfile]);
 
   // Kategori khusus pengeluaran belanja (Expenses/Spending saja, exclude Savings/Investasi)
   const expenseCategories = useMemo(() => {
@@ -478,6 +519,12 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="container" style={{ flex: 1, marginTop: '1rem' }}>
+        {loadError && !isLocked && (
+          <div role="alert" style={{ marginBottom: '1rem', padding: '0.75rem 1rem', borderRadius: 'var(--radius-md)', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.35)', color: '#fca5a5', fontSize: '0.85rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <span>{loadError}</span>
+            <button className="btn btn-secondary" onClick={() => loadAllData(selectedYear)} style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}>Coba lagi</button>
+          </div>
+        )}
         
         {/* KPI Cards (Always visible on dashboard & analytics) */}
         {(activeTab === 'DASHBOARD' || activeTab === 'ANALYTICS') && (
@@ -488,7 +535,7 @@ export default function App() {
             actualSpent={actualSpentTotal}
             savingsAllocated={savingsAllocated}
             netWorth={totalNetWorth}
-            assetTarget={100000000}
+            assetTarget={liquidData.netWorthTarget}
             hideValues={hideValues}
           />
         )}
@@ -523,6 +570,7 @@ export default function App() {
         {activeTab === 'ANALYTICS' && (
           <AnalyticsRecapView 
             budgetingList={budgetingList}
+            pastSavingsTotal={liquidData.pastSavingsTotal}
             transactions={transactions}
             selectedYear={selectedYear}
           />

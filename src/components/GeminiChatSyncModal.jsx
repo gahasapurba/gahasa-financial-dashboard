@@ -183,15 +183,13 @@ export function parseNaturalLanguageExpenses(text, defaultDate = new Date().toIS
   return parsed;
 }
 
-export default function GeminiChatSyncModal({ 
+function GeminiChatSyncModalContent({ 
   isOpen, 
   onClose, 
   onBatchAdd, 
   categories = [],
   transactions = []
 }) {
-  if (!isOpen) return null;
-
   const todayStr = new Date().toISOString().split('T')[0];
   const [selectedDate, setSelectedDate] = useState(todayStr);
   const [defaultTime, setDefaultTime] = useState('');
@@ -313,6 +311,7 @@ Netlify 92rb mandiri`;
       setParsedItems([]);
     } catch (err) {
       console.error("Gagal menyimpan transaksi:", err);
+      window.alert(err?.message || 'Gagal menyimpan transaksi.');
     } finally {
       setIsSubmitting(false);
     }
@@ -1019,4 +1018,10 @@ Netlify 92rb mandiri`;
       </div>
     </div>
   );
+}
+
+// Isi modal dipasang hanya saat terbuka: semua hook berjalan dengan urutan tetap
+// dan form selalu mulai bersih setiap kali modal dibuka.
+export default function GeminiChatSyncModal(props) {
+  return props.isOpen ? <GeminiChatSyncModalContent {...props} /> : null;
 }

@@ -18,7 +18,7 @@ export default function AssetsView({
   const totalLiquid = liquidData.totalBankJagoLiquid || 0;
   const totalNonLiquid = (nonLiquidAssets || []).reduce((sum, a) => sum + Number(a.balance || 0), 0);
   const grandTotalNetWorth = totalLiquid + totalNonLiquid;
-  const assetTarget = 100000000;
+  const assetTarget = liquidData.netWorthTarget || 0;
 
   const startEdit = (asset) => {
     if (hideValues && onRequirePin) {
@@ -34,9 +34,13 @@ export default function AssetsView({
     setTempNotes(asset.notes || '');
   };
 
-  const handleSave = (name) => {
-    onUpdateAsset(name, Number(tempBalance), tempNotes);
-    setEditingAsset(null);
+  const handleSave = async (name) => {
+    try {
+      await onUpdateAsset(name, Number(tempBalance), tempNotes);
+      setEditingAsset(null);
+    } catch (err) {
+      window.alert(err?.message || 'Gagal menyimpan aset.');
+    }
   };
 
   return (
@@ -101,7 +105,7 @@ export default function AssetsView({
               <span className="badge badge-blue" style={{ fontSize: '0.7rem' }}>Statis</span>
             </div>
             <div className="mono-num" style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-              {displayVal(0)}
+              {displayVal(liquidData.pastSavingsByYear?.['2024'] || 0)}
             </div>
             <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
               Grand Total Savings & Investments 2024
@@ -115,7 +119,7 @@ export default function AssetsView({
               <span className="badge badge-blue" style={{ fontSize: '0.7rem' }}>Statis</span>
             </div>
             <div className="mono-num" style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-              {displayVal(0)}
+              {displayVal(liquidData.pastSavingsByYear?.['2025'] || 0)}
             </div>
             <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
               Grand Total Savings & Investments 2025

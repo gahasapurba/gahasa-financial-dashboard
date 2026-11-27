@@ -1,23 +1,15 @@
 -- ==============================================================================
 -- Gahasa Purba Financial Management Database Schema
 -- Supabase PostgreSQL Setup
+-- Struktur dasar tabel (idempoten, TIDAK menghapus data). Urutan setup baru:
+--   1. file ini   2. semua file di supabase/migrations/ sesuai urutan nama
 -- Run this script in the Supabase SQL Editor:
 -- https://supabase.com/dashboard/project/grxqecmplrbgjhhxzmaz/sql
 -- ==============================================================================
 
--- 1. Enable UUID Extension
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-
--- 2. Drop existing tables if needed (Clean rebuild)
-DROP TABLE IF EXISTS public.transactions CASCADE;
-DROP TABLE IF EXISTS public.budgeting CASCADE;
-DROP TABLE IF EXISTS public.assets CASCADE;
-DROP TABLE IF EXISTS public.categories CASCADE;
-DROP TABLE IF EXISTS public.settings CASCADE;
-
 -- 3. Categories Table
-CREATE TABLE public.categories (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+CREATE TABLE IF NOT EXISTS public.categories (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT NOT NULL UNIQUE,
     type TEXT NOT NULL CHECK (type IN ('Needs', 'Wants', 'Savings', 'Income')),
     percentage NUMERIC(5, 2) DEFAULT 0,
@@ -27,8 +19,8 @@ CREATE TABLE public.categories (
 );
 
 -- 4. Transactions Table (Spending Tracker)
-CREATE TABLE public.transactions (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+CREATE TABLE IF NOT EXISTS public.transactions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     date DATE NOT NULL,
     description TEXT NOT NULL,
     category TEXT NOT NULL,
@@ -43,8 +35,8 @@ CREATE TABLE public.transactions (
 );
 
 -- 5. Monthly Budgeting Table
-CREATE TABLE public.budgeting (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+CREATE TABLE IF NOT EXISTS public.budgeting (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     year INT NOT NULL,
     month INT NOT NULL, -- 1 to 12
     month_name TEXT NOT NULL, -- 'January', 'February', etc.
@@ -69,8 +61,8 @@ CREATE TABLE public.budgeting (
 );
 
 -- 6. Assets & Net Worth Table
-CREATE TABLE public.assets (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+CREATE TABLE IF NOT EXISTS public.assets (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     category TEXT NOT NULL, -- 'Liquid', 'Non-Liquid', 'Savings Pockets'
     name TEXT NOT NULL UNIQUE,
     account_name TEXT,
@@ -80,25 +72,21 @@ CREATE TABLE public.assets (
 );
 
 -- 7. App Settings / Metadata Table
-CREATE TABLE public.settings (
+CREATE TABLE IF NOT EXISTS public.settings (
     key TEXT PRIMARY KEY,
     value JSONB NOT NULL,
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 8. Disable RLS or Enable Public Access for Anon Key
--- This allows our client app with anon public key to read and insert/update
+-- 8. Row Level Security
+-- RLS wajib aktif. Policy (akses khusus pemilik) ada di
+-- supabase/migrations/20261128010000_owner_only_access.sql — jalankan semua
+-- migrasi di folder itu setelah file ini.
 ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.transactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.budgeting ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.assets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.settings ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Allow public read-write for categories" ON public.categories FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow public read-write for transactions" ON public.transactions FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow public read-write for budgeting" ON public.budgeting FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow public read-write for assets" ON public.assets FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow public read-write for settings" ON public.settings FOR ALL USING (true) WITH CHECK (true);
 
 -- 9. Trigger to update updated_at timestamp
 CREATE OR REPLACE FUNCTION update_updated_at_column()
@@ -109,10 +97,12 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS update_transactions_updated_at ON public.transactions;
 CREATE TRIGGER update_transactions_updated_at
 BEFORE UPDATE ON public.transactions
 FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_budgeting_updated_at ON public.budgeting;
 CREATE TRIGGER update_budgeting_updated_at
 BEFORE UPDATE ON public.budgeting
 FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

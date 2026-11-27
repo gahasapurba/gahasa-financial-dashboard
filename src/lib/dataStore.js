@@ -1,176 +1,107 @@
 import { supabase } from './supabaseClient';
-import seedData from '../data/seedData.json';
 
-const STORAGE_KEYS = {
-  TRANSACTIONS: 'gahasa_finance_txs',
-  BUDGETING: 'gahasa_finance_budgeting',
-  ASSETS: 'gahasa_finance_assets',
-  CATEGORIES: 'gahasa_finance_categories',
-  HISTORICAL_SAVINGS: 'gahasa_finance_hist_savings',
-  IS_INITIALIZED: 'gahasa_finance_initialized_v6'
-};
+/**
+ * Akses data (Fase 1): Supabase adalah satu-satunya sumber data.
+ *
+ * - Tidak ada data contoh/seed di bundle (repo & situs publik).
+ * - Tidak ada cadangan localStorage. Dulu setiap error database diabaikan lalu
+ *   data hanya disimpan di browser, sehingga perubahan "hilang" saat halaman
+ *   dimuat ulang. Sekarang setiap error dilempar agar UI bisa memberi tahu.
+ * - Semua tabel dilindungi RLS: hanya akun pemilik yang login yang bisa
+ *   membaca/menulis.
+ */
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'
 ];
 
+const FINANCE_PROFILE_KEY = 'finance_profile';
+const PAGE_SIZE = 1000;
+
+function fail(action, error) {
+  throw new Error(`Gagal ${action}: ${error?.message || 'kesalahan tidak diketahui'}`);
+}
+
+// Kolom generated (year, month, total_income) & id tidak boleh dikirim saat menulis.
+function stripTx({ year: _y, month: _m, id: _id, ...rest }) {
+  return rest;
+}
+
 export async function testSupabaseConnection() {
-  try {
-    const { data, error } = await supabase.from('transactions').select('id').limit(1);
-    if (error) {
-      return { connected: false, error: error.message };
-    }
-    return { connected: true, data };
-  } catch (err) {
-    return { connected: false, error: err.message };
-  }
+  const { error } = await supabase.from('settings').select('key').limit(1);
+  return error ? { connected: false, error: error.message } : { connected: true };
 }
 
-export function initializeLocalData() {
-  if (typeof window === 'undefined') return;
-  const isInit = localStorage.getItem(STORAGE_KEYS.IS_INITIALIZED);
-  if (!isInit) {
-    localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(seedData.transactions));
-    localStorage.setItem(STORAGE_KEYS.BUDGETING, JSON.stringify(seedData.budgeting));
-    localStorage.setItem(STORAGE_KEYS.ASSETS, JSON.stringify(seedData.assets));
-    localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(seedData.categories));
-    localStorage.setItem(STORAGE_KEYS.HISTORICAL_SAVINGS, JSON.stringify(seedData.historical_savings || []));
-    localStorage.setItem(STORAGE_KEYS.IS_INITIALIZED, 'true');
-  }
-}
+// 1. Transactions ------------------------------------------------------------
 
-// 1. Transactions API
 export async function getTransactions() {
-  const { connected } = await testSupabaseConnection();
-  if (connected) {
-    // Supabase REST API membatasi maksimal 1000 rows per query default.
-    // Lakukan pagination bertahap agar SEMUA transaksi (1162+) terambil lengkap.
-    let allData = [];
-    let from = 0;
-    const step = 1000;
-    let hasMore = true;
-
-    while (hasMore) {
-      const { data, error } = await supabase
-        .from('transactions')
-        .select('*')
-        .order('date', { ascending: false })
-        .order('created_at', { ascending: false })
-        .range(from, from + step - 1);
-
-      if (error || !data || data.length === 0) {
-        hasMore = false;
-      } else {
-        allData = allData.concat(data);
-        if (data.length < step) {
-          hasMore = false;
-        } else {
-          from += step;
-        }
-      }
-    }
-
-    if (allData.length > 0) {
-      return allData;
-    }
+  // PostgREST membatasi 1000 baris per permintaan → ambil bertahap.
+  let all = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from('transactions')
+      .select('*')
+      .order('date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) fail('memuat transaksi', error);
+    all = all.concat(data || []);
+    if (!data || data.length < PAGE_SIZE) return all;
   }
-  initializeLocalData();
-  const local = localStorage.getItem(STORAGE_KEYS.TRANSACTIONS);
-  return local ? JSON.parse(local) : seedData.transactions;
 }
 
 export async function addTransactionsBatch(txList) {
   if (!txList || txList.length === 0) return [];
-  const { connected } = await testSupabaseConnection();
-  let supabaseResults = [];
-  if (connected) {
-    // Strip generated columns if present
-    const cleanList = txList.map(({ year, month, ...rest }) => rest);
-    const { data, error } = await supabase.from('transactions').insert(cleanList).select();
-    if (!error && data) supabaseResults = data;
-  }
-  const local = JSON.parse(localStorage.getItem(STORAGE_KEYS.TRANSACTIONS) || '[]');
-  const newTxs = supabaseResults.length > 0 
-    ? supabaseResults 
-    : txList.map(t => ({ ...t, id: t.id || crypto.randomUUID(), created_at: t.created_at || new Date().toISOString() }));
-  
-  const updatedLocal = [...newTxs, ...local];
-  localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(updatedLocal));
-  return newTxs;
+  const { data, error } = await supabase.from('transactions').insert(txList.map(stripTx)).select();
+  if (error) fail('menyimpan transaksi', error);
+  return data;
 }
 
 export async function addTransaction(tx) {
-  const { connected } = await testSupabaseConnection();
-  let supabaseResult = null;
-  if (connected) {
-    const { year, month, ...cleanTx } = tx;
-    const { data, error } = await supabase.from('transactions').insert([cleanTx]).select().single();
-    if (!error) supabaseResult = data;
-  }
-  const local = JSON.parse(localStorage.getItem(STORAGE_KEYS.TRANSACTIONS) || '[]');
-  const newTx = supabaseResult || { ...tx, id: crypto.randomUUID(), created_at: tx.created_at || new Date().toISOString() };
-  local.unshift(newTx);
-  localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(local));
-  return newTx;
+  const { data, error } = await supabase.from('transactions').insert([stripTx(tx)]).select().single();
+  if (error) fail('menyimpan transaksi', error);
+  return data;
 }
 
 export async function updateTransaction(txId, updatedFields) {
-  const { connected } = await testSupabaseConnection();
-  let supabaseResult = null;
-  if (connected) {
-    const { year, month, id, ...cleanFields } = updatedFields;
-    const { data, error } = await supabase
-      .from('transactions')
-      .update(cleanFields)
-      .eq('id', txId)
-      .select()
-      .single();
-    if (!error) supabaseResult = data;
-  }
-  const local = JSON.parse(localStorage.getItem(STORAGE_KEYS.TRANSACTIONS) || '[]');
-  const updated = local.map(t => t.id === txId ? { ...t, ...(supabaseResult || updatedFields) } : t);
-  localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(updated));
-  return supabaseResult || { id: txId, ...updatedFields };
+  const { data, error } = await supabase
+    .from('transactions')
+    .update(stripTx(updatedFields))
+    .eq('id', txId)
+    .select()
+    .single();
+  if (error) fail('memperbarui transaksi', error);
+  return data;
 }
 
 export async function deleteTransaction(txId) {
-  const { connected } = await testSupabaseConnection();
-  if (connected) {
-    await supabase.from('transactions').delete().eq('id', txId);
-  }
-  const local = JSON.parse(localStorage.getItem(STORAGE_KEYS.TRANSACTIONS) || '[]');
-  const updated = local.filter(t => t.id !== txId);
-  localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(updated));
+  const { data, error } = await supabase.from('transactions').delete().eq('id', txId).select('id');
+  if (error) fail('menghapus transaksi', error);
+  if (!data || data.length === 0) throw new Error('Gagal menghapus transaksi: data tidak ditemukan atau akses ditolak.');
 }
 
-// 2. Budgeting API (Mendukung Multi-Tahun: 2026, 2027, 2028, dst)
-export async function getBudgeting(year = 2026) {
-  const { connected } = await testSupabaseConnection();
-  if (connected) {
-    const { data, error } = await supabase
-      .from('budgeting')
-      .select('*')
-      .eq('year', year)
-      .order('month', { ascending: true });
-    if (!error && data && data.length > 0) return data;
-  }
-  
-  initializeLocalData();
-  const local = JSON.parse(localStorage.getItem(STORAGE_KEYS.BUDGETING) || '[]');
-  const forYear = local.filter(b => b.year === year);
-  
-  if (forYear.length > 0) {
-    return forYear.sort((a, b) => a.month - b.month);
-  }
+// 2. Budgeting (multi-tahun) -------------------------------------------------
 
-  // Jika tahun baru (misal 2027) belum ada, auto-generate template 12 bulan kosong/default
-  const defaultYearBudget = MONTH_NAMES.map((m, idx) => ({
+export async function getBudgeting(year) {
+  const { data, error } = await supabase
+    .from('budgeting')
+    .select('*')
+    .eq('year', year)
+    .order('month', { ascending: true });
+  if (error) fail('memuat budget', error);
+
+  // Bulan yang belum punya baris ditampilkan sebagai template kosong; baris
+  // baru dibuat di database saat income bulan itu disimpan (upsert).
+  const byMonth = new Map((data || []).map(b => [b.month, b]));
+  return MONTH_NAMES.map((name, idx) => byMonth.get(idx + 1) || {
     year,
     month: idx + 1,
-    month_name: m,
+    month_name: name,
     monthly_salary: 0,
     bonus_allowance: 0,
+    notes: null,
     general_savings: 0,
     marriage_savings: 0,
     family_savings: 0,
@@ -181,167 +112,105 @@ export async function getBudgeting(year = 2026) {
     subscriptions_budget: 0,
     daily_needs_budget: 0,
     shopping_budget: 0
-  }));
-
-  const merged = [...local, ...defaultYearBudget];
-  localStorage.setItem(STORAGE_KEYS.BUDGETING, JSON.stringify(merged));
-  return defaultYearBudget;
+  });
 }
 
 export async function updateMonthlyBudget(year, month, budgetUpdate) {
   if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
     throw new Error(`Periode budget tidak valid (tahun=${year}, bulan=${month}).`);
   }
-  const { connected, error: connError } = await testSupabaseConnection();
-  if (!connected) {
-    // Jangan pura-pura tersimpan: tanpa koneksi, data hanya ada di browser ini
-    // dan akan tertimpa data Supabase saat halaman dibuka lagi.
-    throw new Error(`Tidak terhubung ke database${connError ? `: ${connError}` : ''}. Data belum tersimpan.`);
-  }
-  // Upsert ke Supabase — error WAJIB diperiksa. Dulu error diabaikan sehingga
-  // income hanya tersimpan di localStorage lalu "hilang" saat dimuat ulang.
-  const upsertBudget = (fields) => supabase
+  const { id: _id, total_income: _t, created_at: _c, updated_at: _u, ...fields } = budgetUpdate;
+  const { data, error } = await supabase
     .from('budgeting')
-    .upsert({
-      year,
-      month,
-      month_name: MONTH_NAMES[month - 1],
-      ...fields
-    }, { onConflict: 'year,month' })
+    .upsert({ ...fields, year, month, month_name: MONTH_NAMES[month - 1] }, { onConflict: 'year,month' })
     .select()
     .single();
-
-  let { data, error } = await upsertBudget(budgetUpdate);
-  let notesSkipped = false;
-  // Kolom `notes` baru ada setelah migrasi 20261128000000_budgeting_notes.sql.
-  // Sebelum itu, income tetap disimpan dan hanya keterangannya yang ditunda.
-  if (error && error.code === 'PGRST204' && /notes/.test(error.message || '') && 'notes' in budgetUpdate) {
-    const { notes: _skipped, ...withoutNotes } = budgetUpdate;
-    ({ data, error } = await upsertBudget(withoutNotes));
-    notesSkipped = !error;
-  }
-  if (error) {
-    throw new Error(`Gagal menyimpan budget ke database: ${error.message}`);
-  }
-
-  const local = JSON.parse(localStorage.getItem(STORAGE_KEYS.BUDGETING) || '[]');
-  const index = local.findIndex(b => b.year === year && b.month === month);
-  if (index !== -1) {
-    local[index] = { ...local[index], ...budgetUpdate };
-  } else {
-    local.push({
-      year,
-      month,
-      month_name: MONTH_NAMES[month - 1],
-      ...budgetUpdate
-    });
-  }
-  localStorage.setItem(STORAGE_KEYS.BUDGETING, JSON.stringify(local));
-  return { row: data, notesSkipped };
+  if (error) fail('menyimpan budget ke database', error);
+  return { row: data, notesSkipped: false };
 }
 
-// 3. Assets API
+// 3. Assets ------------------------------------------------------------------
+
 export async function getAssets() {
-  const { connected } = await testSupabaseConnection();
-  if (connected) {
-    const { data, error } = await supabase.from('assets').select('*');
-    if (!error && data && data.length > 0) return data;
-  }
-  initializeLocalData();
-  const local = localStorage.getItem(STORAGE_KEYS.ASSETS);
-  return local ? JSON.parse(local) : seedData.assets;
+  const { data, error } = await supabase.from('assets').select('*').order('name');
+  if (error) fail('memuat aset', error);
+  return data || [];
 }
 
 export async function updateAsset(name, balance, notes) {
-  const { connected } = await testSupabaseConnection();
-  if (connected) {
-    await supabase
-      .from('assets')
-      .update({ balance, notes, last_updated: new Date().toISOString() })
-      .eq('name', name);
-  }
-  const local = JSON.parse(localStorage.getItem(STORAGE_KEYS.ASSETS) || '[]');
-  const index = local.findIndex(a => a.name === name);
-  if (index !== -1) {
-    local[index] = { ...local[index], balance, notes, last_updated: new Date().toISOString() };
-    localStorage.setItem(STORAGE_KEYS.ASSETS, JSON.stringify(local));
-  }
+  if (!Number.isFinite(balance) || balance < 0) throw new Error('Saldo aset harus angka ≥ 0.');
+  const { data, error } = await supabase
+    .from('assets')
+    .update({ balance, notes, last_updated: new Date().toISOString() })
+    .eq('name', name)
+    .select('name');
+  if (error) fail('memperbarui aset', error);
+  if (!data || data.length === 0) throw new Error(`Gagal memperbarui aset: "${name}" tidak ditemukan.`);
 }
 
-// 4. Categories API
+// 4. Categories --------------------------------------------------------------
+
 export async function getCategories() {
-  const { connected } = await testSupabaseConnection();
-  if (connected) {
-    const { data, error } = await supabase.from('categories').select('*');
-    if (!error && data && data.length > 0) return data;
-  }
-  initializeLocalData();
-  const local = localStorage.getItem(STORAGE_KEYS.CATEGORIES);
-  return local ? JSON.parse(local) : seedData.categories;
+  const { data, error } = await supabase.from('categories').select('*');
+  if (error) fail('memuat kategori', error);
+  return data || [];
 }
 
-// Helper: Dynamic Liquid Calculation
-export function calculateDynamicLiquidAccounts(budgetingList) {
-  const baselinePast = {
-    general: 0,
-    marriage: 0,
-    family: 0,
-    social: 0,
-    emergency: 0,
-    emas: 0,
-    saham: 0
-  };
+// 5. Profil keuangan (angka statis yang dulu ditulis langsung di kode) -------
 
-  let bGeneral = 0;
-  let bMarriage = 0;
-  let bFamily = 0;
-  let bSocial = 0;
-  let bEmergency = 0;
-  let bInvestments = 0;
+/**
+ * Bentuk nilai settings.finance_profile:
+ * {
+ *   past_savings_by_year: { "2024": number, "2025": number },
+ *   current_year_savings_total: number,
+ *   pocket_baseline: { general, marriage, family, social, emergency, emas, saham },
+ *   net_worth_target: number
+ * }
+ */
+export async function getFinanceProfile() {
+  const { data, error } = await supabase
+    .from('settings')
+    .select('value')
+    .eq('key', FINANCE_PROFILE_KEY)
+    .maybeSingle();
+  if (error) fail('memuat profil keuangan', error);
+  return data?.value || null;
+}
 
-  (budgetingList || []).forEach(b => {
-    bGeneral += Number(b.general_savings || 0);
-    bMarriage += Number(b.marriage_savings || 0);
-    bFamily += Number(b.family_savings || 0);
-    bSocial += Number(b.social_savings || 0);
-    bEmergency += Number(b.emergency_savings || 0);
-    bInvestments += Number(b.investments || 0);
-  });
+// Helper: saldo kantong likuid Bank Jago = saldo awal (profil) + akumulasi budget
+export function calculateDynamicLiquidAccounts(budgetingList, profile) {
+  const base = profile?.pocket_baseline || {};
+  const n = (v) => Number(v || 0);
+  const sum = (key) => (budgetingList || []).reduce((acc, b) => acc + n(b[key]), 0);
 
+  const bInvestments = sum('investments');
   const bEmas = Math.round(bInvestments / 2);
   const bSaham = bInvestments - bEmas;
 
-  const generalFinal = baselinePast.general + bGeneral;
-  const marriageFinal = baselinePast.marriage + bMarriage;
-  const familyFinal = baselinePast.family + bFamily;
-  const socialFinal = baselinePast.social + bSocial;
-  const emergencyFinal = baselinePast.emergency + bEmergency;
-  const emasFinal = baselinePast.emas + bEmas;
-  const sahamFinal = baselinePast.saham + bSaham;
+  const pastSavingsByYear = profile?.past_savings_by_year || {};
+  const pastSavingsTotal = Object.values(pastSavingsByYear).reduce((acc, v) => acc + n(v), 0);
+  const currentYearSavingsTotal = n(profile?.current_year_savings_total);
 
-  const pastSavingsTotal = 0 + 0; // 0
-  const currentYearSavingsTotal = 0;
-  const totalBankJagoLiquid = pastSavingsTotal + currentYearSavingsTotal; // 0
-
-  const pocketsList = [
-    { name: 'General Savings', balance: generalFinal, ratio: '10%', notes: 'Kantong Utama Tabungan', color: '#10b981' },
-    { name: 'Marriage Savings', balance: marriageFinal, ratio: '5%', notes: 'Kantong Persiapan Pernikahan', color: '#14b8a6' },
-    { name: 'Family Savings', balance: familyFinal, ratio: '5%', notes: 'Kantong Tabungan Keluarga', color: '#06b6d4' },
-    { name: 'Social Savings', balance: socialFinal, ratio: '5%', notes: 'Kantong Tabungan Sosial', color: '#3b82f6' },
-    { name: 'Emergency Savings', balance: emergencyFinal, ratio: '5%', notes: 'Kantong Dana Darurat', color: '#ef4444' },
-    { name: 'Investasi Emas (Gold Bullion)', balance: emasFinal, ratio: '2.5%', notes: 'Portofolio Logam Mulia / Emas', color: '#f59e0b', isInvestment: true },
-    { name: 'Investasi Saham & Reksadana', balance: sahamFinal, ratio: '2.5%', notes: 'Portofolio Saham & Reksadana Bibit/Jago', color: '#84cc16', isInvestment: true },
+  const pockets = [
+    { name: 'General Savings', balance: n(base.general) + sum('general_savings'), ratio: '10%', notes: 'Kantong Utama Tabungan', color: '#10b981' },
+    { name: 'Marriage Savings', balance: n(base.marriage) + sum('marriage_savings'), ratio: '5%', notes: 'Kantong Persiapan Pernikahan', color: '#14b8a6' },
+    { name: 'Family Savings', balance: n(base.family) + sum('family_savings'), ratio: '5%', notes: 'Kantong Tabungan Keluarga', color: '#06b6d4' },
+    { name: 'Social Savings', balance: n(base.social) + sum('social_savings'), ratio: '5%', notes: 'Kantong Tabungan Sosial', color: '#3b82f6' },
+    { name: 'Emergency Savings', balance: n(base.emergency) + sum('emergency_savings'), ratio: '5%', notes: 'Kantong Dana Darurat', color: '#ef4444' },
+    { name: 'Investasi Emas (Gold Bullion)', balance: n(base.emas) + bEmas, ratio: '2.5%', notes: 'Portofolio Logam Mulia / Emas', color: '#f59e0b', isInvestment: true },
+    { name: 'Investasi Saham & Reksadana', balance: n(base.saham) + bSaham, ratio: '2.5%', notes: 'Portofolio Saham & Reksadana Bibit/Jago', color: '#84cc16', isInvestment: true },
   ];
 
   return {
-    totalBankJagoLiquid,
+    totalBankJagoLiquid: pastSavingsTotal + currentYearSavingsTotal,
     pastSavingsTotal,
+    pastSavingsByYear,
     currentYearSavingsTotal,
-    pockets: pocketsList
+    netWorthTarget: n(profile?.net_worth_target),
+    pockets
   };
 }
 
-// Helper: Format Rupiah
 export function formatIDR(amount) {
   const num = Math.round(Number(amount) || 0);
   return 'Rp' + num.toLocaleString('id-ID');

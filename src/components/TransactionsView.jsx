@@ -79,6 +79,7 @@ export default function TransactionsView({
       setDeletedSuccessTx(target);
     } catch (err) {
       console.error('Gagal menghapus transaksi:', err);
+      window.alert(err?.message || 'Gagal menghapus transaksi.');
     } finally {
       setIsDeleting(false);
     }

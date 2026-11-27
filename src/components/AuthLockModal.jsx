@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Lock, Eye, EyeOff, AlertCircle, Loader2 } from 'lucide-react';
-import { verifyLoginPassword, unlockSession } from '../lib/securityService';
+import { signInWithPassword, getLastEmail } from '../lib/securityService';
 import ResetSecurityModal from './ResetSecurityModal';
 
 export default function AuthLockModal({ isOpen, onUnlock }) {
+  const [email, setEmail] = useState(() => getLastEmail());
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -11,6 +12,7 @@ export default function AuthLockModal({ isOpen, onUnlock }) {
   const [isResetOpen, setIsResetOpen] = useState(false);
 
   useEffect(() => {
+    setEmail(getLastEmail());
     setPassword('');
     setErrorMsg('');
     setShowPassword(false);
@@ -24,12 +26,12 @@ export default function AuthLockModal({ isOpen, onUnlock }) {
     setLoading(true);
 
     try {
-      const isValid = await verifyLoginPassword(password);
-      if (isValid) {
-        unlockSession();
+      const res = await signInWithPassword(email, password);
+      if (res.success) {
+        setPassword('');
         if (onUnlock) onUnlock();
       } else {
-        setErrorMsg('Password salah! Silakan coba lagi atau gunakan opsi pemulihan email.');
+        setErrorMsg(res.error || 'Login gagal. Coba lagi atau gunakan opsi pemulihan email.');
         setPassword('');
       }
     } catch (err) {
@@ -75,7 +77,7 @@ export default function AuthLockModal({ isOpen, onUnlock }) {
             Buka Kunci Portofolio
           </h2>
           <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '1.5rem', lineHeight: 1.5 }}>
-            Masukkan password keamanan Anda untuk mengakses rincian saldo dan kekayaan finansial.
+            Masuk dengan email dan password akun Anda untuk mengakses rincian saldo dan kekayaan finansial.
           </p>
 
           {errorMsg && (
@@ -98,11 +100,34 @@ export default function AuthLockModal({ isOpen, onUnlock }) {
           )}
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <input
+              type="email"
+              required
+              autoComplete="username"
+              autoFocus={!email}
+              placeholder="Email"
+              aria-label="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '0.85rem 1rem',
+                borderRadius: 'var(--radius-md)',
+                background: 'rgba(0, 0, 0, 0.45)',
+                border: '1px solid var(--border-subtle)',
+                color: '#ffffff',
+                fontSize: '0.95rem',
+                textAlign: 'center',
+                outline: 'none'
+              }}
+            />
             <div style={{ position: 'relative' }}>
               <input 
                 type={showPassword ? 'text' : 'password'}
-                autoFocus
+                autoFocus={!!email}
                 required
+                autoComplete="current-password"
+                aria-label="Password"
                 placeholder="Masukkan Password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -168,11 +193,12 @@ export default function AuthLockModal({ isOpen, onUnlock }) {
         targetMode="PASSWORD"
         onClose={() => setIsResetOpen(false)}
         onSuccess={() => {
-          // Setelah reset password berhasil, jangan langsung unlock!
-          // Biarkan user tetap di AuthLockModal dan input password baru yang baru saja dibuat.
+          // Verifikasi OTP sudah membuat sesi login, dan password baru sudah
+          // tersimpan di Supabase Auth → langsung buka dasbor.
           setPassword('');
           setErrorMsg('');
           setIsResetOpen(false);
+          if (onUnlock) onUnlock();
         }}
       />
     </>

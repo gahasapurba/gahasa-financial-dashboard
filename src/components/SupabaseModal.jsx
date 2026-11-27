@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
 import { Database, CheckCircle2, AlertCircle, Copy, ExternalLink, RefreshCw } from 'lucide-react';
-import { testSupabaseConnection } from '../lib/dataStore';
 
 export default function SupabaseModal({ isOpen, onClose, isConnected, onCheckAgain, transactionCount = 0 }) {
-  if (!isOpen) return null;
-
   const [checking, setChecking] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState('');
+
+  if (!isOpen) return null;
 
   const handleRefresh = async () => {
     setChecking(true);
@@ -59,12 +58,12 @@ export default function SupabaseModal({ isOpen, onClose, isConnected, onCheckAga
             )}
             <div>
               <div style={{ fontWeight: 700, color: isConnected ? '#34d399' : '#fbbf24', fontSize: '0.95rem' }}>
-                {isConnected ? 'Supabase PostgreSQL Terhubung & Aktif' : 'Menjalankan Mode Offline / Local Cache'}
+                {isConnected ? 'Supabase PostgreSQL Terhubung & Aktif' : 'Tidak Terhubung ke Database'}
               </div>
               <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
                 {isConnected 
                   ? `Saat ini terdapat ${transactionCount.toLocaleString('id-ID')} transaksi riil yang tersimpan dan tersinkronisasi di server PostgreSQL Supabase.` 
-                  : 'Web tetap berjalan lancar menggunakan data transaksi lokal.'}
+                  : 'Data tidak dapat dimuat atau disimpan. Periksa koneksi internet lalu tekan Tes Koneksi.'}
               </div>
             </div>
           </div>

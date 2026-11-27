@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { X, Calendar, DollarSign, Tag, CreditCard, FileText, CheckCircle2, ArrowRight, Plus, Clock, Receipt } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
-export default function AddTransactionModal({ 
+function AddTransactionModalContent({ 
   isOpen, 
   onClose, 
   onAdd, 
@@ -11,8 +11,6 @@ export default function AddTransactionModal({
   categories,
   transactions = []
 }) {
-  if (!isOpen) return null;
-
   const now = new Date();
   const todayStr = now.toISOString().split('T')[0];
 
@@ -81,10 +79,16 @@ export default function AddTransactionModal({
     };
 
     let savedResult = null;
-    if (isEdit && onUpdate) {
-      savedResult = await onUpdate(initialData.id, payload);
-    } else {
-      savedResult = await onAdd(payload);
+    try {
+      savedResult = isEdit && onUpdate
+        ? await onUpdate(initialData.id, payload)
+        : await onAdd(payload);
+    } catch (err) {
+      // Jangan tampilkan layar sukses bila database menolak; form tetap terisi.
+      window.alert(err?.message || 'Gagal menyimpan transaksi.');
+      return;
+    }
+    if (!isEdit) {
       try {
         confetti({ 
           particleCount: 60, 
@@ -534,4 +538,10 @@ export default function AddTransactionModal({
       </div>
     </div>
   );
+}
+
+// Isi modal dipasang hanya saat terbuka: semua hook berjalan dengan urutan tetap
+// dan form selalu mulai bersih setiap kali modal dibuka.
+export default function AddTransactionModal(props) {
+  return props.isOpen ? <AddTransactionModalContent {...props} /> : null;
 }

@@ -31,7 +31,8 @@ const MONTH_NAMES = [
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
 ];
 
-export default function AnalyticsRecapView({ budgetingList, transactions, selectedYear = 2026 }) {
+export default function AnalyticsRecapView({ budgetingList,
+  pastSavingsTotal = 0, transactions, selectedYear = 2026 }) {
   // Aggregate transactions by month for real actual spending in selectedYear
   const monthlySpendingMap = useMemo(() => {
     const map = {};
@@ -47,7 +48,7 @@ export default function AnalyticsRecapView({ budgetingList, transactions, select
 
   // Build 12-month analytics dataset
   const chartData = useMemo(() => {
-    let runningSavings = 0 + 0; // Past savings 2024 & 2025 = 0
+    let runningSavings = Number(pastSavingsTotal || 0); // Tabungan tahun-tahun lalu (settings.finance_profile)
 
     return (budgetingList || []).map(b => {
       const monthIdx = b.month;
@@ -95,7 +96,7 @@ export default function AnalyticsRecapView({ budgetingList, transactions, select
         netCashflow: income - actualExpenses - savings
       };
     });
-  }, [budgetingList, monthlySpendingMap]);
+  }, [budgetingList, monthlySpendingMap, pastSavingsTotal]);
 
   // Highlights & Statistics
   const stats = useMemo(() => {

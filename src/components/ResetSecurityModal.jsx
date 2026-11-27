@@ -4,14 +4,15 @@ import {
   sendOtpToEmail, 
   verifyEmailOtp, 
   setNewPassword, 
-  setNewPin 
+  setNewPin,
+  MIN_PASSWORD_LENGTH
 } from '../lib/securityService';
 
 /**
  * ResetSecurityModal
  * Modal 2-Tahap Verifikasi Pemulihan Kredensial:
- * Tahap 1: Masukkan email (validasi harus ***REMOVED***) -> Kirim OTP
- * Tahap 2: Masukkan 6-digit OTP dari email
+ * Tahap 1: Masukkan email akun -> Kirim OTP (Supabase Auth)
+ * Tahap 2: Masukkan kode OTP dari email -> otomatis login
  * Tahap 3: Buat Password Baru ATAU PIN Baru (hanya salah satu sesuai targetMode)
  *
  * targetMode: 'PASSWORD' | 'PIN'
@@ -118,8 +119,12 @@ export default function ResetSecurityModal({ isOpen, onClose, targetMode = 'PASS
     e.preventDefault();
     setErrorMsg('');
 
-    if (newSecret.length < 4) {
-      setErrorMsg(`${labelNew} minimal 4 karakter / digit!`);
+    if (isPassword && newSecret.length < MIN_PASSWORD_LENGTH) {
+      setErrorMsg(`Password minimal ${MIN_PASSWORD_LENGTH} karakter!`);
+      return;
+    }
+    if (!isPassword && !/^\d{6}$/.test(newSecret)) {
+      setErrorMsg('PIN harus 6 digit angka!');
       return;
     }
     if (newSecret !== confirmSecret) {
@@ -136,7 +141,7 @@ export default function ResetSecurityModal({ isOpen, onClose, targetMode = 'PASS
       if (!res.success) {
         setErrorMsg(res.error || 'Gagal menyimpan perubahan ke database!');
       } else {
-        setSuccessMsg(`${isPassword ? 'Password login' : 'PIN Hide & View'} berhasil diperbarui di cloud database!`);
+        setSuccessMsg(`${isPassword ? 'Password login' : 'PIN Hide & View'} berhasil diperbarui!`);
         setStep(4);
         setTimeout(() => {
           if (onSuccess) onSuccess(newSecret);
