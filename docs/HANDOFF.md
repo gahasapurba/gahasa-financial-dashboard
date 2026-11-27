@@ -50,6 +50,8 @@ Baseline produksi (28 Nov 2026): budgeting 12, transactions 1385, assets 13, cat
 
 - **Netlify `usage_exceeded`** (28 Nov): semua situs di akun Netlify mati (503). Perlu dibereskan pemilik di dashboard Netlify. Setelah pulih, pastikan deploy terakhir adalah commit Fase 1 (`47f7090` atau lebih baru); jika masih build lama, jalankan "Trigger deploy". Build lama tidak berfungsi dengan RLS baru.
 - Pemilik: login pertama lewat "Lupa password" (OTP), lalu ganti PIN lewat "Lupa PIN" (PIN lama pernah tertulis di repo).
-- Riwayat Git masih memuat data & rahasia lama → rencana tulis ulang riwayat + force push (butuh OK pemilik).
+- Riwayat Git sudah ditulis ulang (28 Nov, `git filter-repo`, force push): `seed_data.sql`/`seedData.json` dibuang dari semua commit; password, PIN, hash, email, dan angka tabungan disensor. Cadangan sebelum rewrite: `../_gahasa-finance-private/repo-before-history-rewrite-2026-11-28.bundle`. **Commit lama masih bisa dibuka di GitHub lewat SHA** (mis. `65e8f08`) sampai GitHub Support menghapusnya: ajukan lewat https://support.github.com/request (kategori "Remove sensitive data", sebutkan repo & SHA `65e8f08b35b7d0d2b144c42f4de3f7c90d90d1d1`, `67059905`, `d8911dc8`, `47f7090d`, `7e30a8e`).
+- Deploy lama di Netlify (permalink per deploy) masih memuat bundle dengan data seed → hapus riwayat deploy lama di Netlify setelah akun pulih.
+- `BACKUP_PASSPHRASE` hanya ada di `.env` laptop ini & secret GitHub (tidak bisa dibaca ulang) → pemilik menyimpannya di password manager.
 - Baris `settings.auth_password_hash` & `recovery_email` tidak dipakai lagi (dibiarkan; hanya terbaca pemilik).
 - Fase 2: TypeScript, router, TanStack Query, pecah `App.jsx`/`TransactionsView.jsx`/`GeminiChatSyncModal.jsx`; ganti `window.alert` dengan toast.
