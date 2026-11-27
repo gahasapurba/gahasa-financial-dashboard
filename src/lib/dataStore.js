@@ -189,17 +189,39 @@ export async function getBudgeting(year = 2026) {
 }
 
 export async function updateMonthlyBudget(year, month, budgetUpdate) {
-  const { connected } = await testSupabaseConnection();
-  if (connected) {
-    // Upsert ke Supabase
-    await supabase
-      .from('budgeting')
-      .upsert({
-        year,
-        month,
-        month_name: MONTH_NAMES[month - 1],
-        ...budgetUpdate
-      }, { onConflict: 'year,month' });
+  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
+    throw new Error(`Periode budget tidak valid (tahun=${year}, bulan=${month}).`);
+  }
+  const { connected, error: connError } = await testSupabaseConnection();
+  if (!connected) {
+    // Jangan pura-pura tersimpan: tanpa koneksi, data hanya ada di browser ini
+    // dan akan tertimpa data Supabase saat halaman dibuka lagi.
+    throw new Error(`Tidak terhubung ke database${connError ? `: ${connError}` : ''}. Data belum tersimpan.`);
+  }
+  // Upsert ke Supabase — error WAJIB diperiksa. Dulu error diabaikan sehingga
+  // income hanya tersimpan di localStorage lalu "hilang" saat dimuat ulang.
+  const upsertBudget = (fields) => supabase
+    .from('budgeting')
+    .upsert({
+      year,
+      month,
+      month_name: MONTH_NAMES[month - 1],
+      ...fields
+    }, { onConflict: 'year,month' })
+    .select()
+    .single();
+
+  let { data, error } = await upsertBudget(budgetUpdate);
+  let notesSkipped = false;
+  // Kolom `notes` baru ada setelah migrasi 20261128000000_budgeting_notes.sql.
+  // Sebelum itu, income tetap disimpan dan hanya keterangannya yang ditunda.
+  if (error && error.code === 'PGRST204' && /notes/.test(error.message || '') && 'notes' in budgetUpdate) {
+    const { notes: _skipped, ...withoutNotes } = budgetUpdate;
+    ({ data, error } = await upsertBudget(withoutNotes));
+    notesSkipped = !error;
+  }
+  if (error) {
+    throw new Error(`Gagal menyimpan budget ke database: ${error.message}`);
   }
 
   const local = JSON.parse(localStorage.getItem(STORAGE_KEYS.BUDGETING) || '[]');
@@ -215,6 +237,7 @@ export async function updateMonthlyBudget(year, month, budgetUpdate) {
     });
   }
   localStorage.setItem(STORAGE_KEYS.BUDGETING, JSON.stringify(local));
+  return { row: data, notesSkipped };
 }
 
 // 3. Assets API

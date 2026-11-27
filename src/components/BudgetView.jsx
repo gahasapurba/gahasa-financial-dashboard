@@ -44,7 +44,16 @@ export default function BudgetView({
     { key: 'shopping_budget', matchName: 'Shopping (8%)', label: 'Shopping (Belanja & Hiburan)', pct: 8, color: '#f59e0b' },
   ];
 
-  const handleSave = () => {
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+
+  const handleSave = async () => {
+    const salary = Number(salaryInput);
+    const bonus = Number(bonusInput);
+    if (!Number.isFinite(salary) || !Number.isFinite(bonus) || salary < 0 || bonus < 0) {
+      setSaveError('Gaji dan bonus harus berupa angka ≥ 0.');
+      return;
+    }
     const updateObj = {
       monthly_salary: Number(salaryInput),
       bonus_allowance: Number(bonusInput),
@@ -60,8 +69,20 @@ export default function BudgetView({
       daily_needs_budget: Math.round(totalIncome * 0.25),
       shopping_budget: Math.round(totalIncome * 0.08),
     };
-    onSaveBudget(currentBudget.year, currentBudget.month, updateObj);
-    setIsEditing(false);
+    setIsSaving(true);
+    setSaveError('');
+    try {
+      const result = await onSaveBudget(currentBudget.year, currentBudget.month, updateObj);
+      setIsEditing(false);
+      if (result?.notesSkipped && updateObj.notes) {
+        window.alert('Income tersimpan. Keterangan belum bisa disimpan karena kolom "notes" belum ada di database.');
+      }
+    } catch (err) {
+      // Form tetap terbuka agar input tidak hilang dan bisa dicoba lagi.
+      setSaveError(err?.message || 'Gagal menyimpan. Coba lagi.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -143,8 +164,13 @@ export default function BudgetView({
               />
             </div>
 
-            <button className="btn btn-primary" onClick={handleSave} style={{ width: '100%', padding: '0.55rem', fontSize: '0.85rem' }}>
-              Simpan & Recalculate
+            {saveError && (
+              <div role="alert" style={{ marginBottom: '0.75rem', padding: '0.55rem 0.85rem', borderRadius: 'var(--radius-md)', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.35)', color: '#fca5a5', fontSize: '0.8rem' }}>
+                {saveError}
+              </div>
+            )}
+            <button className="btn btn-primary" onClick={handleSave} disabled={isSaving} style={{ width: '100%', padding: '0.55rem', fontSize: '0.85rem' }}>
+              {isSaving ? 'Menyimpan…' : 'Simpan & Recalculate'}
             </button>
           </div>
         )}

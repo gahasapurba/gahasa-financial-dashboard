@@ -173,8 +173,11 @@ export default function App() {
   // Selected Month calculations
   const currentMonthName = MONTH_NAMES[selectedMonthIndex - 1];
   const currentBudget = useMemo(() => {
-    return budgetingList.find(b => b.month === selectedMonthIndex) || budgetingList[0] || {};
-  }, [budgetingList, selectedMonthIndex]);
+    // Jangan jatuh ke budgetingList[0] (Januari): menyimpan income di bulan yang
+    // belum punya baris akan menimpa data Januari. Pakai baris kosong bulan terpilih.
+    return budgetingList.find(b => b.month === selectedMonthIndex)
+      || { year: selectedYear, month: selectedMonthIndex, month_name: MONTH_NAMES[selectedMonthIndex - 1] };
+  }, [budgetingList, selectedMonthIndex, selectedYear]);
 
   const currentMonthTransactions = useMemo(() => {
     return transactions.filter(t => {
@@ -247,8 +250,16 @@ export default function App() {
   };
 
   const handleSaveBudget = async (year, month, updateObj) => {
-    await updateMonthlyBudget(year, month, updateObj);
-    setBudgetingList(prev => prev.map(b => (b.year === year && b.month === month) ? { ...b, ...updateObj } : b));
+    // Melempar error bila database menolak; BudgetView menampilkannya ke pengguna.
+    const { row: saved, notesSkipped } = await updateMonthlyBudget(year, month, updateObj);
+    const row = saved || { year, month, ...updateObj };
+    setBudgetingList(prev => {
+      const exists = prev.some(b => b.year === year && b.month === month);
+      return exists
+        ? prev.map(b => (b.year === year && b.month === month) ? { ...b, ...row } : b)
+        : [...prev, row].sort((a, b) => a.month - b.month);
+    });
+    return { notesSkipped };
   };
 
   const handleUpdateAsset = async (name, balance, notes) => {
