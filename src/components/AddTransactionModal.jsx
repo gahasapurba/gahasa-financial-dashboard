@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Calendar, DollarSign, Tag, CreditCard, FileText, CheckCircle2, ArrowRight, Plus, Clock, Receipt } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useToast } from '../app/ToastContext';
+import { localDateString } from '../lib/dates';
 
 function AddTransactionModalContent({ 
   isOpen, 
@@ -14,7 +15,7 @@ function AddTransactionModalContent({
 }) {
   const notify = useToast();
   const now = new Date();
-  const todayStr = now.toISOString().split('T')[0];
+  const todayStr = localDateString(now); // tanggal lokal (WIB), bukan UTC
 
   const isEdit = Boolean(initialData);
 

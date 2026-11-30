@@ -71,7 +71,10 @@ async function typeInto(page, selector, value, { clear = true } = {}) {
     // Klik tiga kali tidak menyorot seluruh isi input email (berhenti di '@'/'.'),
     // jadi hapus karakter demi karakter.
     const len = await el.evaluate(e => String(e.value).length);
-    await page.keyboard.press('End');
+    // Kursor ke akhir seluruh teks (End di textarea hanya ke akhir baris;
+    // setSelectionRange tidak didukung input email → pakai End).
+    const moved = await el.evaluate(e => { try { e.setSelectionRange(e.value.length, e.value.length); return true; } catch { return false; } });
+    if (!moved) await page.keyboard.press('End');
     for (let i = 0; i < len; i++) await page.keyboard.press('Backspace');
   }
   await el.type(value);
@@ -160,8 +163,59 @@ try {
   await snap(page, '15-ai-chat');
   await typeInto(page, 'textarea', 'Kopi uji 44rb jago jam 14:30\nGrab 13.100 mandiri');
   await snap(page, '16-ai-chat-parse');
+  await clickText(page, '.modal-backdrop button', /Cara Sync dari Gemini Web/);
+  await snap(page, '16b-ai-chat-gemini-sync');
+  await clickText(page, '.modal-backdrop button', /AI Quick Chat/);
+  await typeInto(page, 'textarea', 'UJI OTOMATIS kopi 44rb jago jam 14:30\nUJI OTOMATIS grab 13.100 mandiri');
+  await clickText(page, '.modal-backdrop button', /^\s*Simpan 2 Transaksi\s*$/);
+  await snap(page, '16c-ai-chat-sukses');
+  await clickText(page, '.modal-backdrop button', /Selesai & Tutup/);
+
+  // Edit & hapus transaksi uji (hanya baris bertanda UJI OTOMATIS)
+  await clickText(page, 'a, button', /Spending Tracker/);
+  await typeInto(page, 'input[placeholder="Cari transaksi..."]', 'UJI OTOMATIS makan malam');
+  await settle(page);
+  const rowButton = async (title) => page.evaluate((t) => {
+    const rows = [...document.querySelectorAll('tr')].filter(r => r.textContent.includes('UJI OTOMATIS makan malam'));
+    if (rows.length !== 1) return `baris uji: ${rows.length}`;
+    const b = rows[0].querySelector(`button[title="${t}"]`);
+    if (!b) return 'tombol tidak ada';
+    b.click();
+    return 'ok';
+  }, title);
+  const e1 = await rowButton('Edit Transaksi');
+  if (e1 !== 'ok') problems.push('edit: ' + e1);
+  await settle(page);
+  await snap(page, '16d-edit-transaksi');
+  await typeInto(page, 'input[placeholder="0"]', '47000');
+  await clickText(page, '.modal-backdrop button[type=submit]', /.*/);
+  await snap(page, '16e-edit-tersimpan');
+  await clickText(page, 'button', /Selesai & Tutup/);
+  const d1 = await rowButton('Hapus Transaksi');
+  if (d1 !== 'ok') problems.push('hapus: ' + d1);
+  await settle(page);
+  await snap(page, '16f-konfirmasi-hapus');
+  await clickText(page, 'button', /Ya, Hapus/);
+  await snap(page, '16g-terhapus');
   await page.keyboard.press('Escape');
-  await clickText(page, '.modal-backdrop button', /Batal|Tutup|×|✕/);
+  await clickText(page, 'button', /Tutup|Oke|OK|Selesai/);
+  await typeInto(page, 'input[placeholder="Cari transaksi..."]', '');
+
+  // Edit saldo aset
+  await clickText(page, 'a, button', /Portofolio Aset & Pensiun/);
+  await clickText(page, 'button[title="Edit Saldo"]', /.*/);
+  {
+    const inp = await page.$('main input[type=number]');
+    if (inp) {
+      const len = await inp.evaluate(e => String(e.value).length);
+      await inp.focus(); await page.keyboard.press('End');
+      for (let i = 0; i < len; i++) await page.keyboard.press('Backspace');
+      await inp.type('4100000');
+      await inp.evaluate(e => e.parentElement.querySelector('button').click());
+    } else problems.push('tidak menemukan input saldo aset');
+  }
+  await snap(page, '16h-aset-tersimpan');
+  await clickText(page, 'a, button', /Dashboard Ringkasan/);
 
   await clickText(page, 'button', /Supabase Online|Cloud Setup/);
   await snap(page, '17-status-db');
