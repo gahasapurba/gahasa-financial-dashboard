@@ -90,19 +90,32 @@ Lain-lain: toast dibersihkan saat aplikasi dikunci (bisa memuat nama transaksi).
 ## 9. Fase 5 — Uji Master Checklist — selesai (1 Des 2026)
 
 - Runner: `node e2e/checklist/run.mjs` (101 kasus, area A–L + cek produksi baca-saja P01–P08 + 6 kasus manual X01–X06), 4 matriks (Web 1366×900, HP 440×763 @3×), uji visual otomatis tiap kasus, memakai Supabase tiruan. Hasil: `hasil.json`/`hasil.csv` + screenshot kegagalan (folder keluaran di luar repo).
-- Hasil siklus 3: semua kasus aplikasi PASS di 4 matriks, 0 masalah visual. Satu-satunya FAIL: P08 (Dependabot alerts belum aktif, perlu izin pemilik). Data produksi tidak disentuh (jumlah baris sama sebelum/sesudah).
+- Hasil siklus 3: semua kasus aplikasi PASS di 4 matriks, 0 masalah visual. P08 (Dependabot) sempat FAIL lalu lulus setelah pemilik mengizinkan (1 Des). Uji manual X01–X06 lulus (dikonfirmasi pemilik 1 Des). Data produksi tidak disentuh (jumlah baris sama sebelum/sesudah).
 - Bug nyata yang ditemukan & diperbaiki: E07 "Hapus semua" di AI Chat tidak mengosongkan teks; G13 chip "Dijeda" tersembunyi di HP; D04 nominal terdorong keluar kotak di HP.
 - Hasil di Google Sheet milik pemilik: "Master Test Checklist — Gahasa Finance" (tab Ringkasan berformula + Hasil Uji).
 - Workflow backup diperbarui (cron 02:17 WIB, ikut jalan saat migrasi di-push, actions v6, permission minimal, keepalive jadwal).
 
-## 10. Terbuka / berikutnya
+## 10. Fase 6 — Rilis & audit (1 Des 2026)
 
-- **Fase 6 — Rilis**.
-- Aktifkan Dependabot alerts + security updates (P08) setelah pemilik setuju, lalu ulangi P08.
-- Uji manual pemilik X01–X06: login asli, email OTP Lupa password/PIN, pasang PWA ke layar utama, tambah 1 pengeluaran berulang sungguhan, dst.
+- **CSP ketat** di `netlify.toml`: `script-src 'self'` (tanpa inline/eval), style dari situs + Google Fonts, `connect-src` hanya Supabase (https/wss) + Google Fonts (service worker mengambil font lewat fetch), `worker-src 'self' blob:` (canvas-confetti), `frame-ancestors`/`object-src 'none'`. Skrip tema pindah ke `public/theme-init.js`; service worker `gf-v2`. Bila domain Supabase berganti, ubah CSP juga.
+- `vite preview` memakai header `netlify.toml` (vite.config.ts). `npm run test:csp` = seluruh uji alur pada build produksi + CSP asli (0 pelanggaran; uji negatif terbukti menangkap pelanggaran). `test:pwa` juga cek CSP; checklist P03 cek CSP produksi.
+- **Netlify menyisipkan skrip HUD** (`/.netlify/scripts/hud`) ke HTML produksi; skrip itu menjalankan kode/style inline yang diblokir CSP (aplikasi tidak terpengaruh). Matikan di Netlify: Project configuration → Build & deploy → *Netlify Drawer / toolbar* untuk produksi (perlu akses dashboard pemilik).
+- **Backup**: `npm run verify:backup` — unduh artifact terbaru, dekripsi di memori, bandingkan dengan produksi, pulihkan ke PGlite (skema + migrasi), checksum isi transaksi/budget/aset. Hasil 1 Des: semua tabel cocok, pemulihan utuh, isi identik. Skrip backup kini coba ulang otomatis saat API Supabase 5xx/429 (penyebab gagal 30 Nov).
+- **Audit DB**: 7 tabel semua terpakai; storage tidak dipakai (0 bucket/0 objek); tanpa data yatim/anomali; RLS di semua tabel, anon tanpa grant; Performance Advisor 0. Kolom warisan tak dibaca kode (`categories.percentage`, `assets.account_name`) dibiarkan (berisi nilai lama; migrasi aditif). PostgREST max_rows 1000 < 1416 transaksi → aplikasi sudah mengambil per halaman.
+- **Security Advisor**: `function_search_path_mutable` (update_updated_at_column) → migrasi `20261201010000_hardening_cleanup.sql` (juga hapus baris settings lama `auth_password_hash` & `recovery_email`), **diterapkan ke produksi 1 Des** setelah backup terverifikasi: settings 4→2, tabel lain tidak berubah, trigger updated_at teruji tetap berjalan, temuan Advisor hilang. `app_owners` tanpa policy = disengaja; `is_app_owner` executable oleh authenticated = wajib untuk policy (hanya boolean diri sendiri, signup tertutup); HIBP = paket Pro.
+- **GitHub**: Dependabot alerts + security updates aktif (0 alert), secret scanning + push protection aktif, `main` dilindungi dari force-push & hapus (sama dengan Bapekkris), token Actions default read, tanpa webhook/deploy key, kolaborator hanya pemilik. Riwayat Git (17 commit) bersih: tidak ada token, passphrase, data keuangan, atau JWT selain anon key.
+- **Netlify (dari luar)**: HTTPS paksa (301) + HSTS preload, header keamanan lengkap, source map tidak di-deploy, path sensitif (`.env`, `.git`, `backups/`, `src/`) hanya mengembalikan halaman aplikasi.
+- Kode mati: `tsc --noUnusedLocals` 0; `testSupabaseConnection` dihapus, 13 export internal dicabut (tipe hasil generate Supabase & `cx` kit UI dipertahankan).
+- LICENSE MIT, `package.json` v2.0.0 + metadata, README & `.env.example` ditulis ulang.
+- Master Checklist siklus 4 (1 Des): 101 kasus × 4 matriks, 0 FAIL, 0 catatan visual (P03 CSP & P08 Dependabot lulus; X01–X06 lulus uji manual pemilik). Google Sheet diperbarui.
+
+## 11. Terbuka / berikutnya
+
+- Rilis GitHub **v2.0.0** dibuat 1 Des 2026 (tag di `main`).
+- Pemilik: matikan HUD/toolbar Netlify di produksi; hapus riwayat deploy lama Netlify (permalink lama masih memuat data seed); ajukan penghapusan commit lama ke GitHub Support (masih bisa dibuka lewat SHA per 1 Des — daftar SHA di bawah).
 - **Netlify**: kuota akun sempat habis (28 Nov, semua situs 503) lalu pulih; build Fase 1 dideploy ulang lewat commit kosong `a9d02d8`. Hemat deploy: gabungkan perubahan dalam satu push, commit khusus dokumen pakai `[skip netlify]`, dan setelah push cek **hash bundle** (bukan hanya HTTP 200).
 - Pemilik sudah login lewat OTP (28 Nov) dan memilih tetap memakai password & PIN lama — keputusan pemilik, jangan diangkat lagi.
 - Riwayat Git sudah ditulis ulang (28 Nov, `git filter-repo`, force push): `seed_data.sql`/`seedData.json` dibuang dari semua commit; password, PIN, hash, email, dan angka tabungan disensor. Cadangan sebelum rewrite: `../_catatan-pribadi/gahasa-finance/repo-before-history-rewrite-2026-11-28.bundle`. **Commit lama masih bisa dibuka di GitHub lewat SHA** (mis. `65e8f08`) sampai GitHub Support menghapusnya: ajukan lewat https://support.github.com/request (kategori "Remove sensitive data", sebutkan repo & SHA `65e8f08b35b7d0d2b144c42f4de3f7c90d90d1d1`, `67059905`, `d8911dc8`, `47f7090d`, `7e30a8e`).
 - Deploy lama di Netlify (permalink per deploy) masih memuat bundle dengan data seed → hapus riwayat deploy lama di Netlify setelah akun pulih.
 - `BACKUP_PASSPHRASE` ada di `.env`, secret GitHub, dan `../_catatan-pribadi/akun-dan-rahasia.md` (di luar Git) → pemilik sebaiknya juga menyimpannya di password manager.
-- Baris `settings.auth_password_hash` & `recovery_email` tidak dipakai lagi (dibiarkan; hanya terbaca pemilik).
+- Baris `settings.auth_password_hash` & `recovery_email` sudah dihapus (migrasi `20261201010000`, 1 Des).

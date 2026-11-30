@@ -6,7 +6,7 @@
  */
 
 export const YEAR_OPTIONS = [2024, 2025, 2026, 2027, 2028, 2029, 2030] as const;
-export const PAYDAY_CUTOFF = 25;
+const PAYDAY_CUTOFF = 25;
 
 export interface Period {
   year: number;

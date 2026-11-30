@@ -6,7 +6,7 @@
 export type ThemeChoice = 'system' | 'light' | 'dark';
 export type Theme = 'light' | 'dark';
 
-export const THEME_KEY = 'gf_theme_choice';
+const THEME_KEY = 'gf_theme_choice';
 const META_COLORS: Record<Theme, string> = { light: '#eef2f7', dark: '#070b14' };
 
 export function readThemeChoice(): ThemeChoice {
@@ -18,7 +18,7 @@ export function readThemeChoice(): ThemeChoice {
   }
 }
 
-export function systemTheme(): Theme {
+function systemTheme(): Theme {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
 }
 

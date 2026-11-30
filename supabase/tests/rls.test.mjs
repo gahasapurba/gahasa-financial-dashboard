@@ -63,8 +63,12 @@ for (const m of migrations) await db.exec(m);
 ok('migrations run twice (idempotent)', true);
 
 let same = true;
-for (const t of TABLES) same = same && before[t] === await count(t);
-ok('row counts unchanged', same, JSON.stringify(before));
+for (const t of TABLES.filter(t => t !== 'settings')) same = same && before[t] === await count(t);
+ok('row counts unchanged (selain settings lama)', same, JSON.stringify(before));
+const keys = (await db.query('SELECT key FROM public.settings ORDER BY key')).rows.map(r => r.key);
+ok('settings lama (hash password, email pemulihan) dibersihkan; PIN tetap', JSON.stringify(keys) === '["privacy_pin_hash"]', JSON.stringify(keys));
+const fn = (await db.query("SELECT proconfig FROM pg_proc WHERE proname = 'update_updated_at_column'")).rows[0];
+ok('update_updated_at_column: search_path dikunci', JSON.stringify(fn.proconfig || []).includes('search_path'), JSON.stringify(fn.proconfig));
 
 const legacy = Number((await db.query(`SELECT count(*) n FROM pg_policies WHERE policyname ILIKE 'Allow public%'`)).rows[0].n);
 ok('legacy open policies removed', legacy === 0, `left=${legacy}`);
@@ -77,6 +81,13 @@ await asRole('anon', '', async () => {
   await expectErr('anon cannot insert transactions', "INSERT INTO public.transactions (date, description, category, amount) VALUES ('2026-11-02','x','y',1)", /permission denied/);
   await expectErr('anon cannot read app_owners', 'SELECT * FROM public.app_owners', /permission denied/);
   await expectErr('anon cannot call is_app_owner', 'SELECT public.is_app_owner()', /permission denied/);
+});
+await asRole('authenticated', OWNER, async () => {
+  await expectErr('klien tidak bisa memanggil fungsi trigger updated_at', 'SELECT public.update_updated_at_column()', /permission denied|trigger functions can only be called as triggers/);
+  await db.exec("UPDATE public.transactions SET updated_at = '2000-01-01' WHERE description = 'Kopi'");
+  await db.exec("UPDATE public.transactions SET amount = amount + 1 WHERE description = 'Kopi'");
+  const u = (await db.query("SELECT updated_at > '2001-01-01' AS fresh FROM public.transactions WHERE description = 'Kopi'")).rows[0];
+  ok('trigger updated_at tetap berjalan setelah EXECUTE dicabut', u?.fresh === true);
 });
 
 // --- authenticated, bukan pemilik (mis. akun yang mendaftar sendiri) ---
@@ -99,7 +110,7 @@ ok('stranger update/delete affected nothing', (await count('transactions')) === 
 await asRole('authenticated', OWNER, async () => {
   for (const t of TABLES) {
     const n = Number((await db.query(`SELECT count(*) n FROM public.${t}`)).rows[0].n);
-    ok(`owner reads ${t}`, n === before[t], `n=${n}`);
+    ok(`owner reads ${t}`, n === (t === 'settings' ? 1 : before[t]), `n=${n}`);
   }
   await db.exec(`INSERT INTO public.budgeting (year, month, month_name, monthly_salary, notes) VALUES (2026, 12, 'December', 2000, 'THR')
                  ON CONFLICT (year, month) DO UPDATE SET monthly_salary = EXCLUDED.monthly_salary, notes = EXCLUDED.notes`);

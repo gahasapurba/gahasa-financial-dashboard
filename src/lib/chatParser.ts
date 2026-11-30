@@ -12,7 +12,7 @@
 
 import { localDateString } from './dates';
 
-export const DEFAULT_CATEGORY = 'Daily Needs (Foods, Drinks, Utilities, Supplies, Transportations, etc) (25%)';
+const DEFAULT_CATEGORY = 'Daily Needs (Foods, Drinks, Utilities, Supplies, Transportations, etc) (25%)';
 
 export interface ParsedExpense {
   id: string;
@@ -32,7 +32,7 @@ const MANDIRI_HINTS = ['subs', 'hotel', 'bobobox', 'token', 'ipl'];
 
 const includesAny = (s: string, words: string[]) => words.some(w => s.includes(w));
 
-export function detectCategory(description: string): string {
+function detectCategory(description: string): string {
   const d = description.toLowerCase();
   if (includesAny(d, SUBSCRIPTION_WORDS)) return 'Subscriptions (11%)';
   if (includesAny(d, HOUSING_WORDS)) return 'Housing (21%)';
@@ -40,7 +40,7 @@ export function detectCategory(description: string): string {
   return DEFAULT_CATEGORY;
 }
 
-export function detectAccount(line: string): string {
+function detectAccount(line: string): string {
   const lower = line.toLowerCase();
   if (lower.includes('tunai') || lower.includes('cash')) return 'Tunai / Cash';
   if (lower.includes('mandiri')) return 'Bank Mandiri';

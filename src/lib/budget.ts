@@ -14,7 +14,7 @@ export function totalIncomeOf(b: Partial<BudgetMonth> | null | undefined): numbe
 }
 
 /** Jumlah limit belanja yang tersimpan untuk bulan itu. */
-export function storedExpenseTotal(b: Partial<BudgetMonth>): number {
+function storedExpenseTotal(b: Partial<BudgetMonth>): number {
   return EXPENSE_KEYS.reduce((acc, k) => acc + num(b[k]), 0);
 }
 

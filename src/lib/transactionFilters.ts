@@ -76,7 +76,7 @@ function compareBy(field: SortField, a: Transaction, b: Transaction): number {
   }
 }
 
-export function matchesFilters(t: Transaction, f: TransactionFilters): boolean {
+function matchesFilters(t: Transaction, f: TransactionFilters): boolean {
   const p = datePeriod(t.date);
   if (f.selectedYear && f.selectedYear !== 'ALL' && p.year !== Number(f.selectedYear)) return false;
   if (f.selectedMonth && f.selectedMonth !== 'ALL' && p.month !== Number(f.selectedMonth)) return false;

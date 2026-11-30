@@ -15,7 +15,7 @@ import type { Asset, BudgetMonth, BudgetUpdate, Category, FinanceProfile, Transa
  *   jadi layar selalu menampilkan apa yang benar-benar tersimpan.
  */
 
-export const queryKeys = {
+const queryKeys = {
   transactions: ['transactions'] as const,
   budgeting: (year: number) => ['budgeting', year] as const,
   assets: ['assets'] as const,

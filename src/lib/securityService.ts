@@ -18,7 +18,7 @@ export interface SecurityResult {
  * - Tidak ada hash, password, PIN, atau email yang ditulis di kode: repo publik.
  */
 
-export const AUTH_KEYS = {
+const AUTH_KEYS = {
   PIN_HASH: 'privacy_pin_hash',
   PRIVACY_UNLOCKED: 'gahasa_finance_privacy_unlocked',
   LAST_EMAIL: 'gahasa_finance_last_email'
@@ -26,7 +26,7 @@ export const AUTH_KEYS = {
 
 export const MIN_PASSWORD_LENGTH = 8;
 
-export async function sha256(text: string): Promise<string> {
+async function sha256(text: string): Promise<string> {
   const data = new TextEncoder().encode(text);
   const hashBuffer = await crypto.subtle.digest('SHA-256', data);
   return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');

@@ -32,11 +32,6 @@ function stripTx<T extends Record<string, unknown>>(tx: T): Omit<T, 'year' | 'mo
   return rest;
 }
 
-export async function testSupabaseConnection(): Promise<{ connected: boolean; error?: string }> {
-  const { error } = await supabase.from('settings').select('key').limit(1);
-  return error ? { connected: false, error: error.message } : { connected: true };
-}
-
 // 1. Transactions ------------------------------------------------------------
 
 export async function getTransactions(): Promise<Transaction[]> {
