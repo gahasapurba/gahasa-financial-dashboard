@@ -27,8 +27,8 @@ function fail(action: string, error: { message?: string } | null): never {
 }
 
 // Kolom generated (year, month) & id tidak boleh dikirim saat menulis.
-function stripTx<T extends Record<string, unknown>>(tx: T): Omit<T, 'year' | 'month' | 'id'> {
-  const { year: _y, month: _m, id: _id, ...rest } = tx;
+function stripTx<T extends Record<string, unknown>>(tx: T): Omit<T, 'id'> {
+  const { id: _id, ...rest } = tx;
   return rest;
 }
 

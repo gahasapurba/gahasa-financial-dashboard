@@ -70,10 +70,10 @@ ok('settings lama (hash password, email pemulihan) dibersihkan; PIN tetap', JSON
 const fn = (await db.query("SELECT proconfig FROM pg_proc WHERE proname = 'update_updated_at_column'")).rows[0];
 const legacyCols = Number((await db.query("SELECT count(*) n FROM information_schema.columns WHERE table_schema='public' AND ((table_name='categories' AND column_name='percentage') OR (table_name='assets' AND column_name='account_name'))")).rows[0].n);
 ok('kolom warisan (categories.percentage, assets.account_name) dihapus', legacyCols === 0, `sisa=${legacyCols}`);
-const DROPPED = [['categories', 'color'], ['categories', 'icon'], ['budgeting', 'month_name'], ['budgeting', 'total_income'], ['transactions', 'is_completed'], ['transactions', 'notes'], ['recurring_transactions', 'notes']];
+const DROPPED = [['categories', 'color'], ['categories', 'icon'], ['budgeting', 'month_name'], ['budgeting', 'total_income'], ['transactions', 'is_completed'], ['transactions', 'notes'], ['recurring_transactions', 'notes'], ['transactions', 'year'], ['transactions', 'month']];
 const leftover = [];
 for (const [t, c] of DROPPED) if (Number((await db.query('SELECT count(*) n FROM information_schema.columns WHERE table_schema=$1 AND table_name=$2 AND column_name=$3', ['public', t, c])).rows[0].n)) leftover.push(`${t}.${c}`);
-ok('kolom tak terpakai hasil audit dihapus (7 kolom)', leftover.length === 0, leftover.join(','));
+ok('kolom tak terpakai hasil audit dihapus (9 kolom)', leftover.length === 0, leftover.join(','));
 const keptNotes = Number((await db.query("SELECT count(*) n FROM information_schema.columns WHERE table_schema='public' AND column_name='notes' AND table_name IN ('budgeting','assets')")).rows[0].n);
 ok('notes budget & aset (dipakai) tetap ada', keptNotes === 2);
 ok('update_updated_at_column: search_path dikunci', JSON.stringify(fn.proconfig || []).includes('search_path'), JSON.stringify(fn.proconfig));

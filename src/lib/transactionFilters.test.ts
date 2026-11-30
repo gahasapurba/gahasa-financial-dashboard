@@ -63,7 +63,7 @@ function makeTx(n: number): Transaction[] {
       id: `t${i}`, date, description: `${pick(WORDS)} ${i % 7}`, category: pick(CATS), account: pick(ACCS),
       amount: pick([1000, 49999, 50000, 120000, 200000, 200001, 999999, 1000000, 1000001, 5000000]),
       created_at: rnd() < 0.2 ? null : `${date}T${String(Math.floor(rnd() * 24)).padStart(2, '0')}:00:00+07:00`,
-      updated_at: null, year: null, month: null, recurring_id: null, recurring_period: null,
+      updated_at: null, recurring_id: null, recurring_period: null,
     };
   });
 }

@@ -53,8 +53,6 @@ export function buildFixtures() {
         account: ACCOUNTS[n % 7 === 0 ? 2 : n % 2],
         recurring_id: null,
         recurring_period: null,
-        year: d.getUTCFullYear(),
-        month: d.getUTCMonth() + 1,
         created_at: `${date}T${hour}:15:00+07:00`,
         updated_at: `${date}T${hour}:15:00+07:00`,
       });

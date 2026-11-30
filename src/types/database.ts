@@ -212,11 +212,9 @@ export type Database = {
           date: string
           description: string
           id: string
-          month: number | null
           recurring_id: string | null
           recurring_period: string | null
           updated_at: string | null
-          year: number | null
         }
         Insert: {
           account?: string | null
@@ -226,11 +224,9 @@ export type Database = {
           date: string
           description: string
           id?: string
-          month?: number | null
           recurring_id?: string | null
           recurring_period?: string | null
           updated_at?: string | null
-          year?: number | null
         }
         Update: {
           account?: string | null
@@ -240,11 +236,9 @@ export type Database = {
           date?: string
           description?: string
           id?: string
-          month?: number | null
           recurring_id?: string | null
           recurring_period?: string | null
           updated_at?: string | null
-          year?: number | null
         }
         Relationships: [
           {

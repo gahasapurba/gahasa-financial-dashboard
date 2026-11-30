@@ -53,7 +53,7 @@ describe('alokasi budget', () => {
 describe('transaksi per periode', () => {
   const tx = (date: string, amount: number, category = 'A'): Transaction => ({
     id: date + amount, date, amount, category, description: 'x', account: null, created_at: null, updated_at: null,
-    year: null, month: null, recurring_id: null, recurring_period: null,
+    recurring_id: null, recurring_period: null,
   });
   const list = [tx('2026-11-01', 100), tx('2026-11-30', 50, 'B'), tx('2026-12-01', 7), tx('2025-11-15', 9)];
 

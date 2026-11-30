@@ -3,7 +3,7 @@ import type { Database } from './database';
 type Tables = Database['public']['Tables'];
 
 export type Transaction = Tables['transactions']['Row'];
-export type TransactionInput = Omit<Tables['transactions']['Insert'], 'id' | 'year' | 'month'>;
+export type TransactionInput = Omit<Tables['transactions']['Insert'], 'id'>;
 export type BudgetRow = Tables['budgeting']['Row'];
 export type Asset = Tables['assets']['Row'];
 export type Category = Tables['categories']['Row'];

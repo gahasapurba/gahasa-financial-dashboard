@@ -154,7 +154,7 @@ export async function installMock(page, { loggedIn = false, store = buildFixture
           const period = mStr.slice(0, 7);
           if (!store.transactions.some(t => t.recurring_id === r.id && t.recurring_period === period)) {
             store.transactions.unshift({ id: newId(), date: due, description: r.description, category: r.category, amount: r.amount, account: r.account,
-              recurring_id: r.id, recurring_period: period, year: y, month: mo,
+              recurring_id: r.id, recurring_period: period,
               created_at: `${due}T12:00:00+07:00`, updated_at: `${due}T12:00:00+07:00` });
             inserted++;
           }
@@ -221,9 +221,8 @@ export async function installMock(page, { loggedIn = false, store = buildFixture
           result.push(target);
         } else {
           const row = { id: newId(), created_at: stamp, updated_at: stamp, ...item };
-          if (table === 'transactions') { row.year = Number(row.date.slice(0, 4)); row.month = Number(row.date.slice(5, 7)); }
           if (table === 'settings') delete row.id;
-          if (table === 'recurring_transactions') Object.assign(row, { is_active: item.is_active ?? true, last_generated_month: null, end_month: item.end_month ?? null, notes: item.notes ?? null });
+          if (table === 'recurring_transactions') Object.assign(row, { is_active: item.is_active ?? true, last_generated_month: null, end_month: item.end_month ?? null });
           rows.unshift(row);
           result.push(row);
         }
