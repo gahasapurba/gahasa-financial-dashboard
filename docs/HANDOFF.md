@@ -111,7 +111,7 @@ Lain-lain: toast dibersihkan saat aplikasi dikunci (bisa memuat nama transaksi).
 
 ## 11. Terbuka / berikutnya
 
-- Rilis GitHub **v2.0.0** dibuat 1 Des 2026 (tag di `main`).
+- Rilis GitHub **v2.0.0** dan **v2.0.1** (audit kolom) dibuat 1 Des 2026.
 - Pemilik: matikan HUD/toolbar Netlify di produksi; hapus riwayat deploy lama Netlify (permalink lama masih memuat data seed); ajukan penghapusan commit lama ke GitHub Support (masih bisa dibuka lewat SHA per 1 Des — daftar SHA di bawah).
 - **Netlify**: kuota akun sempat habis (28 Nov, semua situs 503) lalu pulih; build Fase 1 dideploy ulang lewat commit kosong `a9d02d8`. Hemat deploy: gabungkan perubahan dalam satu push, commit khusus dokumen pakai `[skip netlify]`, dan setelah push cek **hash bundle** (bukan hanya HTTP 200).
 - Pemilik sudah login lewat OTP (28 Nov) dan memilih tetap memakai password & PIN lama — keputusan pemilik, jangan diangkat lagi.
