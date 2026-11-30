@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
-import PrivacyPinModal from '../components/PrivacyPinModal';
+import PinDialog from '../features/security/PinDialog';
 import { isPrivacyUnlocked, lockPrivacy } from '../lib/securityService';
 
 interface PrivacyState {
@@ -51,8 +51,8 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
   return (
     <PrivacyContext.Provider value={value}>
       {children}
-      <PrivacyPinModal
-        isOpen={isModalOpen}
+      <PinDialog
+        open={isModalOpen}
         onClose={() => { setIsModalOpen(false); pending.current = null; }}
         onSuccess={handleSuccess}
       />

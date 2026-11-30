@@ -1,17 +1,21 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
-import AddTransactionModal from './components/AddTransactionModal';
+import TransactionFormDialog from './features/transactions/TransactionFormDialog';
 import GeminiChatSyncModal from './components/GeminiChatSyncModal';
-import SupabaseModal from './components/SupabaseModal';
-import AuthLockModal from './components/AuthLockModal';
+import ConnectionDialog from './features/system/ConnectionDialog';
+import LockScreen from './features/security/LockScreen';
 import AppHeader from './components/layout/AppHeader';
 import { DesktopTabs, MobileNav } from './components/layout/AppNavigation';
 import { AuthProvider, useAuth } from './app/AuthContext';
 import { usePrivacy } from './app/PrivacyContext';
 import { useFinanceView, usePeriod } from './app/useFinanceView';
 import { useSaveBudget, useTransactionMutations, useUpdateAsset } from './lib/queries';
-import { AnalyticsPage, AssetsPage, BudgetPage, DashboardPage, TransactionsPage, type PageProps } from './pages/pages';
+import { AssetsPage, BudgetPage, DashboardPage, TransactionsPage, type PageProps } from './pages/pages';
 import type { Transaction, TransactionInput } from './types/models';
+import { Alert, Button } from './ui';
+
+// Diagram memakai Recharts (besar) → dimuat terpisah saat halaman dibuka.
+const AnalyticsPage = lazy(() => import('./features/analytics/AnalyticsPage'));
 
 export default function App() {
   const privacy = usePrivacy();
@@ -23,7 +27,7 @@ export default function App() {
 }
 
 function Shell() {
-  const { isLocked, unlock, lock } = useAuth();
+  const { isLocked, checking, unlock, lock } = useAuth();
   const { hideValues, requirePin } = usePrivacy();
   const [period, setPeriod] = usePeriod();
   const view = useFinanceView(period, !isLocked);
@@ -40,6 +44,7 @@ function Shell() {
   const pageProps: PageProps = {
     view,
     period,
+    onPeriodChange: setPeriod,
     hideValues,
     requirePin,
     onAddClick: () => setIsAddModalOpen(true),
@@ -55,8 +60,13 @@ function Shell() {
 
   const loadError = view.error?.message;
 
+  // Terkunci: hanya layar masuk yang dirender (kerangka dasbor tidak terekspos).
+  if (checking) return <div className="gf-lock" aria-busy="true" aria-label="Memeriksa sesi"><span className="gf-spin" style={{ width: 28, height: 28, color: 'var(--accent)' }} /></div>;
+  if (isLocked) return <LockScreen open onUnlock={unlock} />;
+
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <a href="#konten" className="gf-skip">Lewati ke konten</a>
       <AppHeader
         period={period}
         onPeriodChange={setPeriod}
@@ -69,17 +79,16 @@ function Shell() {
 
       <DesktopTabs transactionCount={view.transactions.length} />
 
-      <main className="container" style={{ flex: 1, marginTop: '1rem' }}>
+      <main id="konten" className="gf-main gf-container" tabIndex={-1}>
         {loadError && !isLocked && (
-          <div role="alert" style={{ marginBottom: '1rem', padding: '0.75rem 1rem', borderRadius: 'var(--radius-md)', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.35)', color: '#fca5a5', fontSize: '0.85rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-            <span>{loadError}</span>
-            <button className="btn btn-secondary" onClick={() => view.refetchAll()} style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}>Coba lagi</button>
+          <div style={{ marginBottom: 20 }}>
+            <Alert tone="danger" action={<Button size="sm" onClick={() => view.refetchAll()}>Coba lagi</Button>}>{loadError}</Alert>
           </div>
         )}
 
         <Routes>
           <Route path="/" element={<DashboardPage {...pageProps} />} />
-          <Route path="/diagram" element={<AnalyticsPage {...pageProps} />} />
+          <Route path="/diagram" element={<Suspense fallback={<div className="gf-skel" style={{ height: 420 }} aria-label="Memuat diagram" />}><AnalyticsPage {...pageProps} /></Suspense>} />
           <Route path="/transaksi" element={<TransactionsPage {...pageProps} />} />
           <Route path="/budget" element={<BudgetPage {...pageProps} />} />
           <Route path="/aset" element={<AssetsPage {...pageProps} />} />
@@ -87,17 +96,13 @@ function Shell() {
         </Routes>
       </main>
 
-      <MobileNav />
+      <MobileNav onOpenAdd={() => setIsAddModalOpen(true)} onOpenAiChat={() => setIsGeminiModalOpen(true)} onOpenDb={() => setIsDbModalOpen(true)} />
 
-      <AddTransactionModal
-        isOpen={isAddModalOpen}
+      <TransactionFormDialog
+        open={isAddModalOpen}
         onClose={() => { setIsAddModalOpen(false); setEditingTx(null); }}
-        onAdd={(tx: TransactionInput) => txMutations.add.mutateAsync(tx)}
-        onUpdate={async (id: string, fields: Partial<TransactionInput>) => {
-          const updated = await txMutations.update.mutateAsync({ id, fields });
-          setEditingTx(null);
-          return updated;
-        }}
+        onAdd={(tx) => txMutations.add.mutateAsync(tx)}
+        onUpdate={(id, fields) => txMutations.update.mutateAsync({ id, fields })}
         initialData={editingTx}
         categories={view.expenseCategories}
         transactions={view.transactions}
@@ -111,15 +116,14 @@ function Shell() {
         transactions={view.transactions}
       />
 
-      <SupabaseModal
-        isOpen={isDbModalOpen}
+      <ConnectionDialog
+        open={isDbModalOpen}
         onClose={() => setIsDbModalOpen(false)}
         isConnected={view.isConnected}
-        onCheckAgain={view.refetchAll}
+        onRefresh={view.refetchAll}
         transactionCount={view.transactions.length}
       />
 
-      <AuthLockModal isOpen={isLocked} onUnlock={unlock} />
     </div>
   );
 }

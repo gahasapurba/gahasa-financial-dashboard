@@ -1,7 +1,12 @@
-import { Eye, EyeOff, Lock, Plus, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, Lock, Monitor, Moon, Plus, Sparkles, Sun } from 'lucide-react';
 import { usePrivacy } from '../../app/PrivacyContext';
+import { useTheme } from '../../app/ThemeContext';
 import { MONTH_NAMES } from '../../lib/dataStore';
 import { YEAR_OPTIONS, type Period } from '../../lib/period';
+import { THEME_LABEL } from '../../lib/theme';
+import { Button, IconButton } from '../../ui';
+
+export const MONTH_LABELS_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
 interface AppHeaderProps {
   period: Period;
@@ -13,165 +18,67 @@ interface AppHeaderProps {
   onOpenAdd: () => void;
 }
 
-export default function AppHeader({ period, onPeriodChange, isConnected: supabaseConnected, onLock, onOpenDb, onOpenAiChat, onOpenAdd }: AppHeaderProps) {
-  const privacy = usePrivacy();
+export function BrandMark({ size = 36 }: { size?: number }) {
   return (
-    <header className="glass-header" style={{ position: 'sticky', top: 0, zIndex: 100 }}>
-      <div className="container header-container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
-        
-        {/* Logo & Brand (Baris 1 di mobile) */}
-        <div className="header-brand" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <div className="header-logo" style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'linear-gradient(135deg, #10b981 0%, #3b82f6 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 15px rgba(16, 185, 129, 0.35)', flexShrink: 0 }}>
-            <Sparkles size={20} color="#fff" />
-          </div>
-          <div className="header-brand-text" style={{ flex: 1 }}>
-            <h1 style={{ fontSize: '1.15rem', fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--text-primary)', lineHeight: 1.2, margin: 0 }}>
-              Gahasa Purba
-            </h1>
-            <div className="header-subtext" style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-              Financial Management System
-            </div>
-          </div>
+    <span className="gf-brand-mark" style={{ width: size, height: size }} aria-hidden="true">
+      <svg viewBox="0 0 64 64" width={size * 0.62} height={size * 0.62}>
+        <path d="M44 24.5A13 13 0 1 0 45 36H33" fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </span>
+  );
+}
 
-          {/* Quick Privacy Toggle & Lock Screen */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginLeft: 'auto' }}>
-            <button
-              onClick={privacy.toggle}
-              className="btn btn-secondary"
-              style={{ 
-                padding: '0.4rem 0.55rem', 
-                fontSize: '0.75rem', 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: '0.3rem',
-                color: privacy.hideValues ? '#f59e0b' : '#34d399',
-                borderColor: privacy.hideValues ? 'rgba(245, 158, 11, 0.4)' : 'rgba(16, 185, 129, 0.4)',
-                background: privacy.hideValues ? 'rgba(245, 158, 11, 0.1)' : 'rgba(16, 185, 129, 0.1)'
-              }}
-              title={privacy.hideValues ? 'Buka Nominal (Perlu PIN)' : 'Sembunyikan Nominal (Hide Mode)'}
-            >
-              {privacy.hideValues ? <EyeOff size={15} /> : <Eye size={15} />}
-              <span className="privacy-btn-text" style={{ fontSize: '0.72rem' }}>
-                {privacy.hideValues ? 'Privat (Hide)' : 'Terbuka (View)'}
-              </span>
-            </button>
+export default function AppHeader({ period, onPeriodChange, isConnected, onLock, onOpenDb, onOpenAiChat, onOpenAdd }: AppHeaderProps) {
+  const privacy = usePrivacy();
+  const theme = useTheme();
+  const ThemeIcon = theme.choice === 'system' ? Monitor : theme.choice === 'light' ? Sun : Moon;
+  const years: number[] = YEAR_OPTIONS.includes(period.year as (typeof YEAR_OPTIONS)[number]) ? [...YEAR_OPTIONS] : [...YEAR_OPTIONS, period.year].sort();
 
-            <button
-              onClick={onLock}
-              className="btn btn-secondary"
-              style={{ 
-                padding: '0.4rem 0.55rem', 
-                fontSize: '0.75rem', 
-                color: 'var(--text-muted)',
-                borderColor: 'var(--border-subtle)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.25rem'
-              }}
-              title="Kunci Layar (Password / PIN)"
-            >
-              <Lock size={14} />
-              <span className="lock-btn-text" style={{ fontSize: '0.72rem' }}>Kunci</span>
-            </button>
+  return (
+    <header className="gf-header">
+      <div className="gf-container gf-header-row">
+        <div className="gf-brand">
+          <BrandMark />
+          <div style={{ minWidth: 0 }}>
+            <div className="gf-brand-name">Gahasa Purba</div>
+            <div className="gf-brand-sub">Keuangan Pribadi</div>
           </div>
         </div>
 
-        {/* Month Selector & Action Buttons */}
-        <div className="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
-          
-          {/* Year Dropdown */}
-          <select 
-            value={period.year}
-            onChange={(e) => onPeriodChange({ ...period, year: Number(e.target.value) })}
-            style={{
-              background: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: 'var(--radius-md)',
-              color: '#10b981',
-              padding: '0.45rem 0.6rem',
-              fontSize: '0.8rem',
-              fontWeight: 700,
-              outline: 'none',
-              cursor: 'pointer'
-            }}
-          >
-            {YEAR_OPTIONS.map(y => (
-              <option key={y} value={y} style={{ background: '#0f172a', color: '#fff' }}>
-                {y}
-              </option>
-            ))}
+        <div className="gf-period" role="group" aria-label="Periode">
+          <label className="gf-sr" htmlFor="gf-year">Tahun</label>
+          <select id="gf-year" className="gf-select gf-select--sm" value={period.year} onChange={(e) => onPeriodChange({ ...period, year: Number(e.target.value) })}>
+            {years.map(y => <option key={y} value={y}>{y}</option>)}
           </select>
-
-          {/* Month Dropdown */}
-          <select 
-            value={period.month}
-            onChange={(e) => onPeriodChange({ ...period, month: Number(e.target.value) })}
-            style={{
-              background: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: 'var(--radius-md)',
-              color: 'var(--text-primary)',
-              padding: '0.45rem 0.65rem',
-              fontSize: '0.8rem',
-              fontWeight: 600,
-              outline: 'none',
-              cursor: 'pointer'
-            }}
-          >
-            {MONTH_NAMES.map((m, idx) => (
-              <option key={m} value={idx + 1} style={{ background: '#0f172a' }}>
-                {m}
-              </option>
-            ))}
+          <label className="gf-sr" htmlFor="gf-month">Bulan</label>
+          <select id="gf-month" className="gf-select gf-select--sm" value={period.month} onChange={(e) => onPeriodChange({ ...period, month: Number(e.target.value) })}>
+            {MONTH_NAMES.map((m, idx) => <option key={m} value={idx + 1}>{MONTH_LABELS_ID[idx]}</option>)}
           </select>
-
-          {/* Supabase Status Button (Teks disederhanakan di mobile via CSS) */}
-          <button 
-            onClick={onOpenDb}
-            className="btn btn-secondary header-supabase-btn"
-            style={{ 
-              padding: '0.45rem 0.65rem', 
-              fontSize: '0.75rem',
-              border: `1px solid ${supabaseConnected ? 'rgba(16, 185, 129, 0.3)' : 'rgba(245, 158, 11, 0.3)'}`
-            }}
-          >
-            <div style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: supabaseConnected ? '#10b981' : '#f59e0b', flexShrink: 0 }} />
-            <span className="desktop-db-text">{supabaseConnected ? 'Supabase Online' : 'Cloud Setup'}</span>
-            <span className="mobile-db-text">Sync</span>
-          </button>
-
-          {/* Gemini AI Quick Chat / Sync Button */}
-          <button 
-            onClick={onOpenAiChat}
-            className="btn btn-secondary"
-            style={{ 
-              padding: '0.45rem 0.75rem', 
-              fontSize: '0.78rem', 
-              flexShrink: 0,
-              background: 'rgba(139, 92, 246, 0.15)',
-              border: '1px solid rgba(139, 92, 246, 0.4)',
-              color: '#c4b5fd',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.35rem'
-            }}
-            title="Input Pengeluaran lewat Chat Gemini"
-          >
-            <Sparkles size={14} color="#a78bfa" />
-            <span>AI Chat</span>
-          </button>
-
-          {/* Quick Add Button */}
-          <button 
-            onClick={onOpenAdd}
-            className="btn btn-primary"
-            style={{ padding: '0.45rem 0.85rem', fontSize: '0.8rem', flexShrink: 0 }}
-          >
-            <Plus size={15} />
-            <span>Catat</span>
-          </button>
         </div>
 
+        <div className="gf-spacer" />
+
+        <div className="gf-header-actions">
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={privacy.toggle}
+            icon={privacy.hideValues ? <EyeOff size={15} /> : <Eye size={15} />}
+            aria-pressed={!privacy.hideValues}
+            title={privacy.hideValues ? 'Tampilkan nominal (perlu PIN)' : 'Sembunyikan nominal'}
+          >
+            <span className="gf-hide-m">{privacy.hideValues ? 'Tersembunyi' : 'Terlihat'}</span>
+            <span className="gf-sr">{privacy.hideValues ? ' — tampilkan nominal' : ' — sembunyikan nominal'}</span>
+          </Button>
+          <IconButton size="sm" label={`${THEME_LABEL[theme.choice]} (klik untuk ganti)`} icon={<ThemeIcon size={15} />} onClick={theme.cycle} />
+          <Button size="sm" variant="ghost" className="gf-hide-m" onClick={onOpenDb} title="Status koneksi database">
+            <span className="gf-dot" style={{ borderRadius: '50%', width: 8, height: 8, background: isConnected ? 'var(--accent)' : 'var(--warn)' }} aria-hidden="true" />
+            {isConnected ? 'Tersambung' : 'Tidak tersambung'}
+          </Button>
+          <IconButton size="sm" label="Kunci aplikasi" icon={<Lock size={15} />} onClick={onLock} />
+          <Button size="sm" className="gf-hide-m" onClick={onOpenAiChat} icon={<Sparkles size={15} />}>AI Chat</Button>
+          <Button size="sm" variant="primary" className="gf-hide-m" onClick={onOpenAdd} icon={<Plus size={15} />}>Catat</Button>
+        </div>
       </div>
     </header>
   );

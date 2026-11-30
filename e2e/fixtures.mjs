@@ -35,10 +35,10 @@ export function buildFixtures() {
     id: uuid('cat', i), name, type, percentage: String(percentage.toFixed(2)), color, icon, created_at: '2026-10-27T12:00:00+00:00',
   }));
 
-  // 2026-01-01 s.d. 2026-11-28: ±2 transaksi per hari, nominal deterministik.
+  // 2026-01-01 s.d. 2026-11-20 (= FIXED_NOW): ±2 transaksi per hari, nominal deterministik.
   const transactions = [];
   let n = 0;
-  for (let d = new Date(Date.UTC(2026, 0, 1)); d <= new Date(Date.UTC(2026, 10, 28)); d.setUTCDate(d.getUTCDate() + 1)) {
+  for (let d = new Date(Date.UTC(2026, 0, 1)); d <= new Date(Date.UTC(2026, 10, 20)); d.setUTCDate(d.getUTCDate() + 1)) {
     const per = (d.getUTCDate() % 3) + 1;
     for (let k = 0; k < per; k++) {
       n++;

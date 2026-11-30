@@ -2,21 +2,39 @@
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    
-    <!-- iOS Web App & Safari PWA Capabilities -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <!-- iOS Web App -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Gahasa Finance" />
-    <meta name="theme-color" content="#090d16" />
+    <meta name="theme-color" content="#070b14" />
     <meta name="format-detection" content="telephone=no" />
-    
-    <title>Gahasa Purba - Financial Management</title>
-    <meta name="description" content="Sistem Manajemen Keuangan Pribadi Gahasa Purba: Tracking Pengeluaran, Budgeting Bulanan, dan Portofolio Aset Bersih." />
+    <meta name="robots" content="noindex, nofollow" />
+
+    <title>Gahasa Finance</title>
+    <meta name="description" content="Dasbor keuangan pribadi: pencatatan pengeluaran, budget bulanan, dan portofolio aset." />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+    <!-- Terapkan tema sebelum halaman tergambar (lihat src/lib/theme.ts). -->
+    <script>
+      (function () {
+        var c = null;
+        try { c = localStorage.getItem('gf_theme_choice'); } catch (e) {}
+        var t = c === 'light' || c === 'dark' ? c : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.dataset.theme = t;
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.setAttribute('content', t === 'light' ? '#eef2f7' : '#070b14');
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

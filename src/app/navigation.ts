@@ -8,11 +8,11 @@ export interface TabDef {
   Icon: LucideIcon;
 }
 
-/** Halaman aplikasi. Path baru; tab lama (state) kini punya URL sendiri. */
+/** Halaman aplikasi. */
 export const TABS: TabDef[] = [
-  { id: 'DASHBOARD', path: '/', label: 'Dashboard Ringkasan', mobileLabel: 'Dashboard', Icon: BarChart3 },
-  { id: 'ANALYTICS', path: '/diagram', label: 'Rangkuman & Diagram Tahunan', mobileLabel: 'Diagram', Icon: LineChart },
-  { id: 'TRANSACTIONS', path: '/transaksi', label: 'Spending Tracker', mobileLabel: 'Spending', Icon: Receipt },
-  { id: 'BUDGET', path: '/budget', label: 'Budgeting & Tabungan', mobileLabel: 'Budget', Icon: Target },
-  { id: 'ASSETS', path: '/aset', label: 'Portofolio Aset & Pensiun', mobileLabel: 'Aset', Icon: Landmark },
+  { id: 'DASHBOARD', path: '/', label: 'Ringkasan', mobileLabel: 'Ringkasan', Icon: BarChart3 },
+  { id: 'ANALYTICS', path: '/diagram', label: 'Diagram Tahunan', mobileLabel: 'Diagram', Icon: LineChart },
+  { id: 'TRANSACTIONS', path: '/transaksi', label: 'Transaksi', mobileLabel: 'Transaksi', Icon: Receipt },
+  { id: 'BUDGET', path: '/budget', label: 'Budget & Tabungan', mobileLabel: 'Budget', Icon: Target },
+  { id: 'ASSETS', path: '/aset', label: 'Aset & Pensiun', mobileLabel: 'Aset', Icon: Landmark },
 ];

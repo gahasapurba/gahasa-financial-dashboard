@@ -2,7 +2,7 @@
 
 Ringkasan status perombakan agar bisa dilanjutkan dari perangkat lain atau sesi AI baru. **Tidak berisi rahasia**: kredensial hanya ada di `.env` lokal (tidak ikut Git) dan secret GitHub.
 
-Terakhir diperbarui: 30 November 2026 (Fase 0, 1 & 2 selesai; berikutnya Fase 3 — redesign).
+Terakhir diperbarui: 1 Desember 2026 (Fase 0–3 selesai; berikutnya Fase 4 — fitur baru).
 
 ---
 
@@ -13,14 +13,16 @@ Terakhir diperbarui: 30 November 2026 (Fase 0, 1 & 2 selesai; berikutnya Fase 3 
 3. `npm install`, `npm run build`.
 4. Uji aturan akses database (lokal, PGlite, tidak menyentuh produksi): `npm run test:rls` (31 uji).
 5. `npm run typecheck` dan `npm test` (Vitest, 22 uji: rumus budget, periode, parser AI Chat, filter/sort, tanggal lokal).
-6. Uji UI (Chrome: `CHROME_PATH` atau Chromium Playwright; `puppeteer-core` sudah devDependency):
-   - `npm run test:ui` — layar login tanpa sesi (9 uji, hanya baca).
-   - `npm run test:router` — navigasi/URL dengan sesi & Supabase **tiruan** (10 uji).
-   - `npm run test:snapshot -- record <folder>` / `-- compare <folder-dasar> [<folder-baru>]` — teks 35 layar + screenshot dengan sesi & Supabase tiruan (data sintetis di `e2e/fixtures.mjs`; request ke `*.supabase.co` diblokir). Pakai sebelum/sesudah refactor: rekam dasar dari commit lama di `git worktree`, lalu bandingkan.
+6. Uji UI (Chrome: `CHROME_PATH` atau Chromium Playwright; `puppeteer-core` sudah devDependency). Semua memakai **sesi & Supabase tiruan** (data sintetis `e2e/fixtures.mjs`, request ke `*.supabase.co` diblokir), kecuali `test:ui`:
+   - `npm run test:flows` — 25 alur: masuk, PIN, catat/ubah/hapus, AI Chat, income, aset, filter, tema, kunci.
+   - `npm run test:router` — 10 cek navigasi/URL.
+   - `npm run test:a11y` — axe-core WCAG 2.1 AA, 14 skenario × terang/gelap × web/HP (target 0 pelanggaran).
+   - `npm run test:ui` — layar masuk tanpa sesi (9 cek; satu percobaan login salah ke Auth produksi, tanpa menulis data).
+   - `npm run look -- <folder> [rute…]` dan `node e2e/look-dialogs.mjs <folder>` — screenshot **4 matriks** (Web/HP × Terang/Gelap) per halaman/dialog. Pemilik ingin hasil desain selalu ditunjukkan dalam 4 matriks.
 
 ## 2. Tentang project
 
-- Dasbor keuangan pribadi pemilik (single user). React 19 + Vite + TypeScript (sebagian komponen masih JSX), React Router, TanStack Query, Supabase, Netlify (auto-deploy dari `main`).
+- Dasbor keuangan pribadi pemilik (single user). React 19 + Vite + TypeScript, React Router, TanStack Query, Recharts (dimuat terpisah), Supabase, Netlify (auto-deploy dari `main`).
 - Produksi: https://gahasa-financial-dashboard-app.netlify.app — Supabase `grxqecmplrbgjhhxzmaz` — repo **publik** `gahasapurba/gahasa-financial-dashboard` (keputusan pemilik).
 - Siklus gajian: mulai tanggal 25, periode default otomatis pindah ke bulan berikutnya (`getDefaultFinancialPeriod` di `src/lib/period.ts`).
 
@@ -59,15 +61,26 @@ Baseline produksi (28 Nov 2026): budgeting 12, transactions 1385, assets 13, cat
 - **Struktur**: `src/app/` (Auth/Privacy/Toast context, `useFinanceView`, ErrorBoundary), `src/pages/`, `src/components/layout/`, `src/components/ai-chat/` (hook + 5 bagian), `src/components/transactions/` (hook + 10 bagian), `src/lib/` (dataStore, budget, period, chatParser, transactionFilters, dates).
 - **Uji kesetaraan**: rumus budget (20.000 kasus), parser AI Chat (2.671 kalimat, hash keluaran parser lama di `src/lib/__fixtures__/`), filter/sort (3.000 kombinasi vs salinan logika lama); tampilan 36/36 layar identik dengan kode sebelum refactor (`a8a994e`).
 - **Perbaikan bug**: tanggal "hari ini" di Catat & AI Chat memakai UTC → transaksi pukul 00.00–06.59 WIB tercatat kemarin (`src/lib/dates.ts`). `window.alert` diganti toast.
-- Komponen yang masih JSX (dirapikan saat redesign Fase 3): AddTransactionModal, BudgetView, AssetsView, AnalyticsRecapView, SummaryCards, AuthLockModal, PrivacyPinModal, ResetSecurityModal, SupabaseModal, serta bagian `ai-chat/*` & `transactions/*`.
 
-## 7. Terbuka / berikutnya
+## 7. Fase 3 — Redesign — selesai (1 Des 2026)
 
-- **Fase 3 — Redesign**: konsep visual baru (mockup dulu, seperti CNT), tema terang/gelap, aksesibilitas (axe), rapikan badge kategori kartu ponsel, ketik semua komponen ke TSX.
+**Konsep B "Glass Gelap Halus"** dipilih pemilik (mockup A/B/C: `docs/design/fase3/`, hasil akhir 4 matriks: `docs/design/fase3/hasil/`). **Tema mengikuti perangkat** sampai pemilik memilih sendiri lewat tombol tema di header (Sistem → Terang → Gelap; `src/lib/theme.ts`, kunci `gf_theme_choice`, skrip pre-paint di `index.html`).
+
+- **Fondasi:** token warna `src/styles/tokens.css` (terang/gelap; komponen dilarang menulis warna langsung), kit `src/styles/ui.css` (prefiks `gf-`) + `src/ui/` (Button, IconButton, Card/CardHead, Chip, Progress, Field — label/hint/error tertaut, Alert, Segmented, EmptyState, **Dialog**: portal, fokus terkunci & bertumpuk, Esc, fokus kembali, bottom sheet di HP). CSS lama (`index.css`, `App.css`) dan semua komponen lama dihapus.
+- **Kerangka:** header (periode, privasi, tema, koneksi, kunci, AI Chat, Catat), tab pil desktop, navigasi bawah mengambang + tombol ＋ (Catat / AI Chat / status) di HP, tautan "Lewati ke konten", layar pemeriksaan sesi (tidak berkedip ke layar masuk saat reload).
+- **Halaman** (`src/features/`): Ringkasan (net worth + target, 3 KPI, alokasi + Ubah income, tren 12 bulan — klik batang pindah bulan, transaksi per hari, kantong), Transaksi (cari, dialog filter, 10 preset urutan, chip filter aktif, total), Budget (alokasi, tabungan 35% + emas/saham, **tabel income 12 bulan dengan ubah per bulan** — baru), Aset (tahun berjalan, kantong likuid, non-likuid dengan dialog ubah saldo + keterangan), Diagram (4 stat, 2 grafik Recharts bertema, tabel 12 bulan).
+- **Dialog:** Catat/Ubah (validasi, layar sukses + rekap hari), AI Chat (parser yang sama), Masuk, PIN, Lupa password/PIN (OTP 3 langkah), Koneksi, Hapus (konfirmasi menyebut transaksinya; sukses = toast).
+- **Perubahan perilaku yang disengaja:** Diagram tidak lagi mengisi bulan tanpa transaksi dengan angka budget (dulu Jan–Jun) — kini "Tidak ada data". Hapus transaksi: modal sukses diganti toast. Multi-sort Shift+klik diganti 10 preset (mencakup kombinasi lama). Zoom tidak lagi dikunci (`user-scalable=no` dihapus). Favicon Vite diganti logo "G".
+- **Aksesibilitas:** axe 56 pemeriksaan = 0 pelanggaran (kontras aksen terang & tombol bahaya diperbaiki). Saat terkunci hanya layar masuk yang dirender.
+- **Ukuran:** bundle awal 1.030 kB → 636 kB (Diagram/Recharts 397 kB dimuat saat dibuka). Dependensi tak terpakai (date-fns, clsx, tailwind-merge) dihapus.
+
+## 8. Terbuka / berikutnya
+
+- **Fase 4 — Fitur baru** (usulan, tunggu pilihan pemilik): PWA (pasang ke layar utama + ikon), ekspor CSV/Excel, pengeluaran berulang (langganan), anggaran per kategori yang bisa diatur, pencarian global, notifikasi lewat budget.
 
 - **Netlify**: kuota akun sempat habis (28 Nov, semua situs 503) lalu pulih; build Fase 1 dideploy ulang lewat commit kosong `a9d02d8`. Hemat deploy: gabungkan perubahan dalam satu push, commit khusus dokumen pakai `[skip netlify]`, dan setelah push cek **hash bundle** (bukan hanya HTTP 200).
 - Pemilik sudah login lewat OTP (28 Nov) dan memilih tetap memakai password & PIN lama — keputusan pemilik, jangan diangkat lagi.
 - Riwayat Git sudah ditulis ulang (28 Nov, `git filter-repo`, force push): `seed_data.sql`/`seedData.json` dibuang dari semua commit; password, PIN, hash, email, dan angka tabungan disensor. Cadangan sebelum rewrite: `../_catatan-pribadi/gahasa-finance/repo-before-history-rewrite-2026-11-28.bundle`. **Commit lama masih bisa dibuka di GitHub lewat SHA** (mis. `65e8f08`) sampai GitHub Support menghapusnya: ajukan lewat https://support.github.com/request (kategori "Remove sensitive data", sebutkan repo & SHA `65e8f08b35b7d0d2b144c42f4de3f7c90d90d1d1`, `67059905`, `d8911dc8`, `47f7090d`, `7e30a8e`).
 - Deploy lama di Netlify (permalink per deploy) masih memuat bundle dengan data seed → hapus riwayat deploy lama di Netlify setelah akun pulih.
-- `BACKUP_PASSPHRASE` hanya ada di `.env` laptop ini & secret GitHub (tidak bisa dibaca ulang) → pemilik menyimpannya di password manager.
+- `BACKUP_PASSPHRASE` ada di `.env`, secret GitHub, dan `../_catatan-pribadi/akun-dan-rahasia.md` (di luar Git) → pemilik sebaiknya juga menyimpannya di password manager.
 - Baris `settings.auth_password_hash` & `recovery_email` tidak dipakai lagi (dibiarkan; hanya terbaca pemilik).

@@ -45,9 +45,9 @@ Aplikasi ini dirancang untuk pemakaian jangka panjang dengan visualisasi alokasi
 
 - **Frontend**: [React 19](https://react.dev/), [Vite](https://vitejs.dev/), TypeScript, [React Router](https://reactrouter.com/), [TanStack Query](https://tanstack.com/query)
 - **Icons & UI**: [Lucide React](https://lucide.dev/), Recharts, Canvas Confetti
-- **Styling**: Glassmorphism CSS, navigasi bawah ala iOS di ponsel & tab di desktop
+- **Styling**: token CSS terang/gelap (ikut pengaturan perangkat, bisa diganti), kit UI `gf-*`, navigasi bawah mengambang di ponsel & tab pil di desktop
 - **Database / Backend**: [Supabase](https://supabase.com/) (PostgreSQL + Auth + RLS)
-- **Pengujian**: Vitest (logika), PGlite (aturan akses database), Puppeteer (UI dengan Supabase tiruan)
+- **Pengujian**: Vitest (logika), PGlite (aturan akses database), Puppeteer (alur & navigasi dengan Supabase tiruan), axe-core (aksesibilitas)
 - **Deployment**: [Netlify](https://www.netlify.com/) (auto-deploy dari `main`)
 
 ---
@@ -84,11 +84,14 @@ Buka browser dan akses `http://localhost:5173`.
 
 ### 5. Build & Pengujian
 ```bash
-npm run build        # tsc + vite build → dist/
-npm test             # Vitest: rumus budget, periode, parser AI Chat, filter/sort
-npm run test:rls     # aturan akses database (Postgres WASM, tanpa menyentuh produksi)
-npm run test:router  # navigasi & URL (sesi + Supabase tiruan)
-npm run test:ui      # layar login
+npm run build         # tsc + vite build → dist/
+npm test              # Vitest: rumus budget, periode, parser AI Chat, filter/sort, tanggal
+npm run test:rls      # aturan akses database (Postgres WASM, tanpa menyentuh produksi)
+npm run test:flows    # alur utama dengan Supabase tiruan (data sintetis)
+npm run test:router   # navigasi & URL
+npm run test:a11y     # aksesibilitas WCAG 2.1 AA (axe-core)
+npm run test:ui       # layar masuk
+npm run look -- out/  # screenshot 4 matriks (web/HP × terang/gelap)
 ```
 
 ---
@@ -111,19 +114,17 @@ Setup baru: jalankan [`supabase_schema.sql`](supabase_schema.sql), lalu semua fi
 ```text
 gahasa-finance/
 ├── .github/workflows/      # Backup harian terenkripsi
-├── docs/HANDOFF.md         # Status pengembangan & catatan serah-terima
-├── e2e/                    # Uji UI dengan Supabase tiruan (data sintetis)
-├── scripts/                # Backup database, uji layar login
+├── docs/                   # HANDOFF.md + desain Fase 3 (mockup & hasil 4 matriks)
+├── e2e/                    # Uji alur/navigasi/aksesibilitas & screenshot (Supabase tiruan)
+├── scripts/                # Backup database, uji layar masuk
 ├── supabase/               # Migrasi & uji RLS
 └── src/
-    ├── app/                # Context (Auth, Privacy, Toast), useFinanceView, ErrorBoundary
-    ├── pages/              # Halaman per rute
-    ├── components/
-    │   ├── layout/         # Header & navigasi
-    │   ├── ai-chat/        # Modal AI Quick Chat (hook + bagian)
-    │   ├── transactions/   # Spending Tracker (hook + bagian)
-    │   └── *.jsx|tsx       # Budget, Aset, Diagram, modal keamanan, dll.
-    ├── lib/                # dataStore, queries, budget, period, chatParser, transactionFilters, dates
+    ├── app/                # Context (Auth, Privacy, Theme, Toast), useFinanceView, ErrorBoundary
+    ├── features/           # Halaman & dialog: dashboard, transactions, budget, assets, analytics, security, system
+    ├── components/         # Layout (header, navigasi) & modal AI Chat
+    ├── ui/                 # Kit komponen dasar (Button, Card, Dialog, Field, …)
+    ├── styles/             # tokens.css (tema) & ui.css
+    ├── lib/                # dataStore, queries, budget, period, chatParser, transactionFilters, dates, theme
     └── types/              # Tipe tabel Supabase & model
 ```
 

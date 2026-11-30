@@ -1,0 +1,156 @@
+/*
+ * Token desain Fase 3 — Konsep B "Glass Gelap Halus".
+ * Tema diatur lewat <html data-theme="light|dark"> (src/lib/theme.ts).
+ * Komponen hanya memakai token ini; jangan menulis warna langsung.
+ */
+:root {
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --r-xl: 22px;
+  --r-pill: 999px;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  --header-h: 68px;
+  --container: 1200px;
+
+  /* Warna kategori: sama di kedua tema (dipakai untuk titik & bar) */
+  --cat-housing: #6366f1;
+  --cat-subs: #8b5cf6;
+  --cat-daily: #ec4899;
+  --cat-shopping: #f59e0b;
+  --cat-other: #64748b;
+
+  /* Latar tombol bahaya: teks putih kontras ≥ 4,5:1 di kedua tema */
+  --danger-solid: #dc2626;
+}
+
+/* ---------- Gelap ---------- */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #070b14;
+  --page-glow: radial-gradient(circle at 12% 0%, rgba(59, 130, 246, 0.10), transparent 40%),
+    radial-gradient(circle at 90% 90%, rgba(16, 185, 129, 0.08), transparent 40%);
+  --surface: rgba(18, 26, 43, 0.72);
+  --surface-solid: #111a2b;
+  --surface-raised: #162238;
+  --subtle: rgba(255, 255, 255, 0.035);
+  --subtle-hover: rgba(255, 255, 255, 0.07);
+  --header: rgba(7, 11, 20, 0.78);
+  --overlay: rgba(2, 6, 14, 0.72);
+
+  --ink: #f1f5f9;
+  --muted: #94a3b8;
+  --dim: #8a9ab2;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+
+  --accent: #10b981;
+  --accent-hover: #34d399;
+  --accent-ink: #34d399;
+  --accent-soft: rgba(16, 185, 129, 0.13);
+  --on-accent: #022c22;
+  --focus: #5eead4;
+
+  --hero: radial-gradient(120% 140% at 0% 0%, rgba(16, 185, 129, 0.28) 0%, rgba(59, 130, 246, 0.12) 45%, rgba(18, 26, 43, 0.85) 75%);
+  --hero-ink: #f8fafc;
+  --hero-line: rgba(16, 185, 129, 0.28);
+  --hero-track: rgba(255, 255, 255, 0.1);
+  --hero-bar: linear-gradient(90deg, #10b981, #60a5fa);
+
+  --track: rgba(255, 255, 255, 0.07);
+  --bar: linear-gradient(180deg, #34d399, #10b981);
+  --bar-soft: rgba(148, 163, 184, 0.2);
+
+  --danger: #f87171;
+  --danger-soft: rgba(244, 63, 94, 0.14);
+  --danger-ink: #fda4af;
+  --warn: #fbbf24;
+  --warn-soft: rgba(245, 158, 11, 0.14);
+  --info-soft: rgba(59, 130, 246, 0.14);
+  --info-ink: #93c5fd;
+
+  --daily-bg: rgba(236, 72, 153, 0.14);
+  --daily-ink: #f9a8d4;
+  --subs-bg: rgba(139, 92, 246, 0.16);
+  --subs-ink: #c4b5fd;
+  --house-bg: rgba(99, 102, 241, 0.16);
+  --house-ink: #a5b4fc;
+  --shop-bg: rgba(245, 158, 11, 0.14);
+  --shop-ink: #fcd34d;
+  --other-bg: rgba(148, 163, 184, 0.14);
+  --other-ink: #cbd5e1;
+
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow-pop: 0 24px 60px rgba(0, 0, 0, 0.55);
+  --blur: blur(18px);
+}
+
+/* ---------- Terang ---------- */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --page: #eef2f7;
+  --page-glow: radial-gradient(circle at 12% 0%, rgba(59, 130, 246, 0.12), transparent 40%),
+    radial-gradient(circle at 90% 90%, rgba(16, 185, 129, 0.10), transparent 40%);
+  --surface: rgba(255, 255, 255, 0.82);
+  --surface-solid: #ffffff;
+  --surface-raised: #ffffff;
+  --subtle: rgba(15, 23, 42, 0.035);
+  --subtle-hover: rgba(15, 23, 42, 0.07);
+  --header: rgba(255, 255, 255, 0.8);
+  --overlay: rgba(15, 23, 42, 0.45);
+
+  --ink: #0b1324;
+  --muted: #526078;
+  --dim: #64748b;
+  --line: rgba(15, 23, 42, 0.09);
+  --line-strong: rgba(15, 23, 42, 0.18);
+
+  --accent: #047857;
+  --accent-hover: #065f46;
+  --accent-ink: #047857;
+  --accent-soft: rgba(5, 150, 105, 0.1);
+  --on-accent: #ffffff;
+  --focus: #0d9488;
+
+  --hero: radial-gradient(120% 140% at 0% 0%, rgba(16, 185, 129, 0.22) 0%, rgba(59, 130, 246, 0.12) 50%, rgba(255, 255, 255, 0.92) 80%);
+  --hero-ink: #0b1324;
+  --hero-line: rgba(5, 150, 105, 0.25);
+  --hero-track: rgba(15, 23, 42, 0.08);
+  --hero-bar: linear-gradient(90deg, #059669, #3b82f6);
+
+  --track: rgba(15, 23, 42, 0.07);
+  --bar: linear-gradient(180deg, #10b981, #059669);
+  --bar-soft: rgba(100, 116, 139, 0.22);
+
+  --danger: #dc2626;
+  --danger-soft: #fff1f2;
+  --danger-ink: #be123c;
+  --warn: #b45309;
+  --warn-soft: #fffbeb;
+  --info-soft: #eff6ff;
+  --info-ink: #1d4ed8;
+
+  --daily-bg: #fdf2f8;
+  --daily-ink: #be185d;
+  --subs-bg: #f5f3ff;
+  --subs-ink: #6d28d9;
+  --house-bg: #eef2ff;
+  --house-ink: #4338ca;
+  --shop-bg: #fffbeb;
+  --shop-ink: #b45309;
+  --other-bg: #f1f5f9;
+  --other-ink: #475569;
+
+  --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  --shadow-pop: 0 24px 60px rgba(15, 23, 42, 0.18);
+}

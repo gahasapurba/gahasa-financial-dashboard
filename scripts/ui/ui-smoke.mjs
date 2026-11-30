@@ -66,9 +66,9 @@ try {
   ok('still locked after wrong login', !!(await page.$('input[type=email]')));
   ok('no data requests after wrong login', restCalls.length === 0);
 
-  await page.evaluate(() => [...document.querySelectorAll('button')].find(b => /Lupa/.test(b.textContent))?.click());
+  await page.evaluate(() => [...document.querySelectorAll('button')].find(b => /Lupa password/.test(b.textContent))?.click());
   await new Promise(r => setTimeout(r, 300));
-  ok('forgot-password opens OTP form', /Kirim Kode OTP/.test(await page.evaluate(() => document.body.innerText)));
+  ok('forgot-password opens OTP form', /Kirim kode/.test(await page.evaluate(() => document.body.innerText)));
   ok('no page errors', pageErrors.length === 0, pageErrors.join(' | '));
 
   // --- Ponsel (iPhone Pro Max) ---
