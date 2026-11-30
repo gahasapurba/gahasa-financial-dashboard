@@ -22,9 +22,9 @@ export function usePeriod(): [Period, (p: Period) => void] {
 /** Semua data & angka turunan yang dipakai halaman-halaman dasbor. */
 export function useFinanceView(period: Period, enabled: boolean) {
   const q = useFinanceQueries(period.year, enabled);
-  const { transactions, budgetingList, assets, categories, financeProfile } = q;
+  const { transactions, budgetingList, assets, categories, financeProfile, rules } = q;
 
-  const liquidData = useMemo(() => calculateDynamicLiquidAccounts(budgetingList, financeProfile), [budgetingList, financeProfile]);
+  const liquidData = useMemo(() => calculateDynamicLiquidAccounts(budgetingList, financeProfile, rules), [budgetingList, financeProfile, rules]);
 
   // Kategori pengeluaran saja (tanpa Savings/Investasi)
   const expenseCategories = useMemo(() => categories.filter(c => c.type !== 'Savings'), [categories]);
@@ -57,8 +57,8 @@ export function useFinanceView(period: Period, enabled: boolean) {
     actualSpentTotal,
     actualSpentByCategory,
     totalIncome: totalIncomeOf(currentBudget),
-    budgetTotal: budgetTotalOf(currentBudget),
-    savingsAllocated: savingsAllocatedOf(currentBudget),
+    budgetTotal: budgetTotalOf(currentBudget, rules),
+    savingsAllocated: savingsAllocatedOf(currentBudget, rules),
   };
 }
 

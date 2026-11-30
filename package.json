@@ -15,7 +15,8 @@
     "test:router": "node e2e/router.mjs",
     "test:flows": "node e2e/flows.mjs",
     "look": "node e2e/look.mjs",
-    "test:a11y": "node e2e/a11y.mjs"
+    "test:a11y": "node e2e/a11y.mjs",
+    "test:pwa": "node e2e/pwa.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",

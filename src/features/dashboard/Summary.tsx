@@ -2,6 +2,7 @@ import { ArrowDownLeft, ArrowUpRight, PiggyBank } from 'lucide-react';
 import type { FinanceView } from '../../app/useFinanceView';
 import { Card, Chip, Progress } from '../../ui';
 import { Money, MONTHS_ID } from '../common';
+import { expensePct, pctLabel, savingsPct } from '../../lib/allocation';
 
 /** Kartu net worth (likuid + non-likuid) dengan progres menuju target. */
 export function NetWorthHero({ view }: { view: FinanceView }) {
@@ -49,18 +50,18 @@ export function KpiStack({ view }: { view: FinanceView }) {
       <Card className="gf-kpi" as="div">
         <span className="gf-kpi-icon" style={{ background: 'var(--danger-soft)', color: 'var(--danger-ink)' }} aria-hidden="true"><ArrowUpRight size={18} /></span>
         <div style={{ minWidth: 0 }}>
-          <div className="gf-kpi-label">Pengeluaran · budget 65% <Money value={view.budgetTotal} /></div>
+          <div className="gf-kpi-label">Pengeluaran · budget {pctLabel(expensePct(view.rules))} <Money value={view.budgetTotal} /></div>
           <div className="gf-kpi-value"><Money value={view.actualSpentTotal} /></div>
         </div>
         <div className="gf-kpi-side">
-          <Chip tone={over ? 'danger' : usedPct >= 85 ? 'warn' : 'default'}>{usedPct}%</Chip>
+          <Chip tone={over ? 'danger' : usedPct >= view.rules.alertThreshold ? 'warn' : 'default'}>{usedPct}%</Chip>
           <div style={{ marginTop: 4, color: over ? 'var(--danger-ink)' : undefined }}>{over ? 'Lewat ' : 'Sisa '}<Money value={Math.abs(remaining)} /></div>
         </div>
       </Card>
       <Card className="gf-kpi" as="div">
         <span className="gf-kpi-icon" style={{ background: 'var(--info-soft)', color: 'var(--info-ink)' }} aria-hidden="true"><PiggyBank size={18} /></span>
         <div style={{ minWidth: 0 }}>
-          <div className="gf-kpi-label">Tabungan & investasi 35%</div>
+          <div className="gf-kpi-label">Tabungan & investasi {pctLabel(savingsPct(view.rules))}</div>
           <div className="gf-kpi-value"><Money value={view.savingsAllocated} /></div>
         </div>
         <div className="gf-kpi-side">6 kantong</div>

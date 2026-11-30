@@ -2,7 +2,7 @@
 
 Ringkasan status perombakan agar bisa dilanjutkan dari perangkat lain atau sesi AI baru. **Tidak berisi rahasia**: kredensial hanya ada di `.env` lokal (tidak ikut Git) dan secret GitHub.
 
-Terakhir diperbarui: 1 Desember 2026 (Fase 0–3 selesai; berikutnya Fase 4 — fitur baru).
+Terakhir diperbarui: 1 Desember 2026 (Fase 0–4 selesai; berikutnya Fase 5 — uji Master Checklist).
 
 ---
 
@@ -11,12 +11,13 @@ Terakhir diperbarui: 1 Desember 2026 (Fase 0–3 selesai; berikutnya Fase 4 — 
 1. `git pull origin main`.
 2. `.env` di root repo (tidak ikut Git): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_MGMT_TOKEN`, `BACKUP_PASSPHRASE`.
 3. `npm install`, `npm run build`.
-4. Uji aturan akses database (lokal, PGlite, tidak menyentuh produksi): `npm run test:rls` (31 uji).
-5. `npm run typecheck` dan `npm test` (Vitest, 22 uji: rumus budget, periode, parser AI Chat, filter/sort, tanggal lokal).
+4. Uji aturan akses database & fungsi transaksi berulang (lokal, PGlite, tidak menyentuh produksi): `npm run test:rls` (43 uji).
+5. `npm run typecheck` dan `npm test` (Vitest, 34 uji: rumus budget, aturan alokasi, peringatan, periode, parser AI Chat, filter/sort, tanggal lokal, xlsx/csv).
 6. Uji UI (Chrome: `CHROME_PATH` atau Chromium Playwright; `puppeteer-core` sudah devDependency). Semua memakai **sesi & Supabase tiruan** (data sintetis `e2e/fixtures.mjs`, request ke `*.supabase.co` diblokir), kecuali `test:ui`:
-   - `npm run test:flows` — 25 alur: masuk, PIN, catat/ubah/hapus, AI Chat, income, aset, filter, tema, kunci.
+   - `npm run test:flows` — 34 alur: masuk, PIN, catat/ubah/hapus, AI Chat, income, aset, filter, peringatan, atur alokasi, pengeluaran berulang, ekspor Excel, tema, kunci.
+   - `npm run build && npm run test:pwa` — 8 cek PWA pada build produksi (installable, offline, cache tanpa data Supabase).
    - `npm run test:router` — 10 cek navigasi/URL.
-   - `npm run test:a11y` — axe-core WCAG 2.1 AA, 14 skenario × terang/gelap × web/HP (target 0 pelanggaran).
+   - `npm run test:a11y` — axe-core WCAG 2.1 AA, 17 skenario × terang/gelap × web/HP (target 0 pelanggaran).
    - `npm run test:ui` — layar masuk tanpa sesi (9 cek; satu percobaan login salah ke Auth produksi, tanpa menulis data).
    - `npm run look -- <folder> [rute…]` dan `node e2e/look-dialogs.mjs <folder>` — screenshot **4 matriks** (Web/HP × Terang/Gelap) per halaman/dialog. Pemilik ingin hasil desain selalu ditunjukkan dalam 4 matriks.
 
@@ -74,9 +75,22 @@ Baseline produksi (28 Nov 2026): budgeting 12, transactions 1385, assets 13, cat
 - **Aksesibilitas:** axe 56 pemeriksaan = 0 pelanggaran (kontras aksen terang & tombol bahaya diperbaiki). Saat terkunci hanya layar masuk yang dirender.
 - **Ukuran:** bundle awal 1.030 kB → 636 kB (Diagram/Recharts 397 kB dimuat saat dibuka). Dependensi tak terpakai (date-fns, clsx, tailwind-merge) dihapus.
 
-## 8. Terbuka / berikutnya
+## 8. Fase 4 — Fitur baru — selesai (1 Des 2026)
 
-- **Fase 4 — Fitur baru** (usulan, tunggu pilihan pemilik): PWA (pasang ke layar utama + ikon), ekspor CSV/Excel, pengeluaran berulang (langganan), anggaran per kategori yang bisa diatur, pencarian global, notifikasi lewat budget.
+Pemilik meminta semua usulan dikerjakan. Gambar 4 matriks: `docs/design/fase4/`.
+
+1. **PWA**: `public/manifest.webmanifest`, ikon `public/icons/*` (dibuat `node scripts/make-icons.mjs`), `public/sw.js` (kerangka aplikasi saja; **request Supabase tidak pernah di-cache**; navigasi network-first + cadangan offline; ganti `VERSION` untuk membuang cache), tombol "Pasang aplikasi" (prompt Android/Chrome, petunjuk Safari di iOS). Header keamanan & cache di `netlify.toml`.
+2. **Ekspor CSV / Excel** (`src/lib/xlsx.ts` — penulis .xlsx tanpa dependensi, `src/lib/exportData.ts`, dialog `features/system/ExportDialog.tsx`): dari halaman Transaksi (hasil filter/bulan/tahun/semua) dan Diagram (tahun + lembar Rekap). CSV ber-BOM dengan pencegahan formula injection. Divalidasi: ZIP + XML (xmllint) + render Quick Look.
+3. **Pengeluaran berulang** (migrasi `20261201000000_recurring_transactions.sql`, sudah diterapkan di produksi 1 Des): tabel `recurring_transactions`, kolom `transactions.recurring_id/recurring_period` + indeks unik, fungsi `generate_recurring_transactions(p_today)` (SECURITY INVOKER, RLS pemilik) dipanggil sekali per buka aplikasi. Tanggal 31 → akhir bulan; transaksi yang dihapus tidak dibuat ulang (`last_generated_month`); jeda/berakhir dihormati. UI kartu di halaman Budget; ikon ↻ di daftar transaksi. Backup harian ikut mencadangkan tabel ini.
+4. **Alokasi bisa diatur** (`src/lib/allocation.ts`, `settings.allocation_rules`, dialog "Atur alokasi" di Budget): 6 kantong + 4 limit belanja (total wajib 100%), porsi emas, ambang peringatan. Bulan tersimpan tidak berubah (budget = jumlah limit tersimpan); opsi hitung ulang bulan terpilih. Bawaan = 10/5/5/5/5/5 + 21/11/25/8.
+5. **Peringatan budget** (`src/lib/alerts.ts`): banner di Ringkasan untuk kategori ≥ ambang (bawaan 85%) atau lewat budget; toast saat transaksi baru (Catat/AI Chat) membuat kategori melewati ambang/limit.
+
+Lain-lain: toast dibersihkan saat aplikasi dikunci (bisa memuat nama transaksi). Baseline produksi 1 Des: budgeting 12, transactions 1416, assets 13, categories 10, settings 4, app_owners 1, recurring_transactions 0.
+
+## 9. Terbuka / berikutnya
+
+- **Fase 5 — Uji Master Checklist** (seperti Bapekkris/CNT): 4 matriks, uji visual, hasil di Google Sheet, data uji produksi dibersihkan.
+- Uji manual di HP pemilik: pasang ke layar utama (iPhone: Safari → Bagikan → Tambahkan ke Layar Utama), tambah 1 pengeluaran berulang sungguhan.
 
 - **Netlify**: kuota akun sempat habis (28 Nov, semua situs 503) lalu pulih; build Fase 1 dideploy ulang lewat commit kosong `a9d02d8`. Hemat deploy: gabungkan perubahan dalam satu push, commit khusus dokumen pakai `[skip netlify]`, dan setelah push cek **hash bundle** (bukan hanya HTTP 200).
 - Pemilik sudah login lewat OTP (28 Nov) dan memilih tetap memakai password & PIN lama — keputusan pemilik, jangan diangkat lagi.

@@ -33,7 +33,14 @@ Aplikasi ini dirancang untuk pemakaian jangka panjang dengan visualisasi alokasi
 - **Aset Non-Likuid (Manual / Editable)**: Saldo premi AXA Mandiri, BPJS Ketenagakerjaan (JHT & JP), Mandiri Healthcare (MHC), Mandiri Dana Pensiun, dan Mandiri MCO.
 - **PIN Protected**: Pengeditan saldo aset non-likuid diproteksi oleh PIN privasi.
 
-### 6. 🔒 Keamanan & Privasi
+### 6. ⚙️ Fitur Fase 4
+- **Pasang ke layar utama (PWA)**: terbuka seperti aplikasi, tetap terbuka saat sinyal buruk (data tidak disimpan di perangkat).
+- **Ekspor Excel/CSV**: transaksi + rekap per bulan, langsung dari browser.
+- **Pengeluaran berulang**: langganan/cicilan dicatat otomatis setiap bulan.
+- **Alokasi bisa diatur**: persentase tabungan & limit belanja sesuai kebutuhan.
+- **Peringatan budget**: banner & notifikasi saat kategori hampir/sudah lewat budget.
+
+### 7. 🔒 Keamanan & Privasi
 - **Login Supabase Auth**: data hanya bisa dibaca/ditulis oleh akun pemilik (Row Level Security di database, bukan sekadar kunci layar).
 - **Privacy PIN (Hide / View Mode)**: menyembunyikan nominal di layar dan meminta PIN sebelum aksi sensitif (*Ubah Income*, *Edit Aset*, *Edit/Hapus Transaksi*).
 - **Pemulihan lewat OTP email**: lupa password atau PIN → kode OTP ke email akun.
@@ -91,6 +98,7 @@ npm run test:flows    # alur utama dengan Supabase tiruan (data sintetis)
 npm run test:router   # navigasi & URL
 npm run test:a11y     # aksesibilitas WCAG 2.1 AA (axe-core)
 npm run test:ui       # layar masuk
+npm run test:pwa      # PWA (setelah npm run build)
 npm run look -- out/  # screenshot 4 matriks (web/HP × terang/gelap)
 ```
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { buildBudgetUpdate } from '../../lib/budget';
+import { DEFAULT_RULES, expensePct, pctLabel, savingsPct, type AllocationRules } from '../../lib/allocation';
 import { formatIDR } from '../../lib/dataStore';
 import type { BudgetMonth, BudgetUpdate } from '../../types/models';
 import { Alert, Button, Dialog, Field } from '../../ui';
@@ -10,12 +11,15 @@ interface Props {
   onClose: () => void;
   budget: Partial<BudgetMonth> & { year: number; month: number };
   onSave: (year: number, month: number, update: BudgetUpdate) => Promise<unknown>;
+  rules?: AllocationRules;
 }
 
 const toInput = (v: unknown) => (Number(v) ? String(Math.round(Number(v))) : '');
 
 /** Ubah gaji, bonus, dan keterangan; alokasi 35/65 dihitung ulang otomatis. */
-export default function IncomeDialog({ open, onClose, budget, onSave }: Props) {
+export default function IncomeDialog({ open, onClose, budget, onSave, rules = DEFAULT_RULES }: Props) {
+  const sp = savingsPct(rules);
+  const ep = expensePct(rules);
   const [salary, setSalary] = useState('');
   const [bonus, setBonus] = useState('');
   const [notes, setNotes] = useState('');
@@ -40,7 +44,7 @@ export default function IncomeDialog({ open, onClose, budget, onSave }: Props) {
     setSaving(true);
     setError('');
     try {
-      await onSave(budget.year, budget.month, buildBudgetUpdate(s, b, notes.trim()));
+      await onSave(budget.year, budget.month, buildBudgetUpdate(s, b, notes.trim(), rules));
       onClose();
     } catch (err) {
       // Dialog tetap terbuka agar isian tidak hilang dan bisa dicoba lagi.
@@ -56,7 +60,7 @@ export default function IncomeDialog({ open, onClose, budget, onSave }: Props) {
       onClose={onClose}
       dismissible={!saving}
       title={`Ubah income ${MONTHS_ID[budget.month - 1]} ${budget.year}`}
-      description="Alokasi tabungan (35%) dan limit belanja (65%) dihitung ulang otomatis dari total income."
+      description={`Alokasi tabungan (${pctLabel(sp)}) dan limit belanja (${pctLabel(ep)}) dihitung ulang otomatis dari total income.`}
       footer={<>
         <Button variant="ghost" onClick={onClose} disabled={saving}>Batal</Button>
         <Button variant="primary" onClick={save} loading={saving}>Simpan</Button>
@@ -78,7 +82,7 @@ export default function IncomeDialog({ open, onClose, budget, onSave }: Props) {
           <span>Total income</span>
           <strong className="gf-num">{formatIDR(total)}</strong>
           <span className="gf-muted" style={{ width: '100%', fontSize: 12 }}>
-            Tabungan 35% <span className="gf-num">{formatIDR(Math.round(total * 0.35))}</span> · Limit belanja 65% <span className="gf-num">{formatIDR(Math.round(total * 0.65))}</span>
+            Tabungan {pctLabel(sp)} <span className="gf-num">{formatIDR(Math.round((total * sp) / 100))}</span> · Limit belanja {pctLabel(ep)} <span className="gf-num">{formatIDR(Math.round((total * ep) / 100))}</span>
           </span>
         </div>
         {error && <Alert tone="danger">{error}</Alert>}

@@ -113,6 +113,44 @@ await asRole('authenticated', OWNER, async () => {
   await expectErr('owner cannot read app_owners via API', 'SELECT * FROM public.app_owners', /permission denied/);
 });
 
+// --- Pengeluaran berulang (Fase 4) ---
+await asRole('anon', '', async () => {
+  await expectErr('anon cannot read recurring_transactions', 'SELECT * FROM public.recurring_transactions', /permission denied/);
+  await expectErr('anon cannot run generator', "SELECT public.generate_recurring_transactions('2026-12-01')", /permission denied/);
+});
+await asRole('authenticated', OWNER, async () => {
+  await db.exec(`INSERT INTO public.recurring_transactions (id, description, category, amount, account, day_of_month, start_month)
+                 VALUES ('11111111-1111-4111-8111-111111111111', 'Langganan streaming', 'Subscriptions (11%)', 186000, 'Bank Mandiri', 31, '2026-01-01'),
+                        ('22222222-2222-4222-8222-222222222222', 'Iuran (nonaktif)', 'Housing (21%)', 50000, 'Bank Jago', 5, '2026-01-01')`);
+  await db.exec(`UPDATE public.recurring_transactions SET is_active = false WHERE description LIKE 'Iuran%'`);
+  await db.exec(`INSERT INTO public.recurring_transactions (description, category, amount, day_of_month, start_month, end_month)
+                 VALUES ('Cicilan 2 bulan', 'Housing (21%)', 1000000, 10, '2026-02-01', '2026-03-01')`);
+  const n1 = Number((await db.query("SELECT public.generate_recurring_transactions('2026-03-30') n")).rows[0].n);
+  // streaming: 31 Jan, 28 Feb (dipotong ke akhir bulan), Mar belum jatuh tempo (31 > 30) → 2; cicilan: 10 Feb, 10 Mar → 2
+  ok('generator creates due transactions only', n1 === 4, `n=${n1}`);
+  const dates = (await db.query("SELECT date::text d FROM public.transactions WHERE recurring_id = '11111111-1111-4111-8111-111111111111' ORDER BY date")).rows.map(r => r.d);
+  ok('day 31 clamps to end of February', JSON.stringify(dates) === '["2026-01-31","2026-02-28"]', JSON.stringify(dates));
+  const n2 = Number((await db.query("SELECT public.generate_recurring_transactions('2026-03-30') n")).rows[0].n);
+  ok('generator is idempotent', n2 === 0, `n=${n2}`);
+  await db.exec("DELETE FROM public.transactions WHERE recurring_id = '11111111-1111-4111-8111-111111111111' AND recurring_period = '2026-02'");
+  const n3 = Number((await db.query("SELECT public.generate_recurring_transactions('2026-03-31') n")).rows[0].n);
+  const feb = Number((await db.query("SELECT count(*) n FROM public.transactions WHERE recurring_period = '2026-02' AND recurring_id = '11111111-1111-4111-8111-111111111111'")).rows[0].n);
+  ok('deleted occurrence is not recreated; next due month is', n3 === 1 && feb === 0, `n=${n3} feb=${feb}`);
+  const inactive = Number((await db.query("SELECT count(*) n FROM public.transactions WHERE recurring_id = '22222222-2222-4222-8222-222222222222'")).rows[0].n);
+  ok('inactive rule generates nothing', inactive === 0);
+  const n4 = Number((await db.query("SELECT public.generate_recurring_transactions('2026-05-31') n")).rows[0].n);
+  const cicilan = Number((await db.query("SELECT count(*) n FROM public.transactions WHERE description = 'Cicilan 2 bulan'")).rows[0].n);
+  ok('end_month respected', cicilan === 2 && n4 === 2, `cicilan=${cicilan} n=${n4}`);
+  await expectErr('duplicate occurrence blocked by unique index', `INSERT INTO public.transactions (date, description, category, amount, recurring_id, recurring_period) VALUES ('2026-01-31','dup','x',1,'11111111-1111-4111-8111-111111111111','2026-01')`, /duplicate key|unique/);
+  await expectErr('future date rejected', "SELECT public.generate_recurring_transactions(CURRENT_DATE + 10)", /Tanggal tidak valid/);
+});
+await asRole('authenticated', STRANGER, async () => {
+  const n = Number((await db.query('SELECT count(*) n FROM public.recurring_transactions')).rows[0].n);
+  ok('stranger sees 0 recurring rules', n === 0);
+  const g = Number((await db.query("SELECT public.generate_recurring_transactions('2026-12-01') n")).rows[0].n);
+  ok('stranger generator creates nothing', g === 0, `n=${g}`);
+});
+
 // --- migrasi menolak jalan bila pemilik tidak ditemukan ---
 const fresh = new PGlite();
 await fresh.exec(`CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE SCHEMA auth;

@@ -158,6 +158,54 @@ export type Database = {
         }
         Relationships: []
       }
+      recurring_transactions: {
+        Row: {
+          account: string
+          amount: number
+          category: string
+          created_at: string
+          day_of_month: number
+          description: string
+          end_month: string | null
+          id: string
+          is_active: boolean
+          last_generated_month: string | null
+          notes: string | null
+          start_month: string
+          updated_at: string
+        }
+        Insert: {
+          account?: string
+          amount: number
+          category: string
+          created_at?: string
+          day_of_month: number
+          description: string
+          end_month?: string | null
+          id?: string
+          is_active?: boolean
+          last_generated_month?: string | null
+          notes?: string | null
+          start_month: string
+          updated_at?: string
+        }
+        Update: {
+          account?: string
+          amount?: number
+          category?: string
+          created_at?: string
+          day_of_month?: number
+          description?: string
+          end_month?: string | null
+          id?: string
+          is_active?: boolean
+          last_generated_month?: string | null
+          notes?: string | null
+          start_month?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       settings: {
         Row: {
           key: string
@@ -188,6 +236,8 @@ export type Database = {
           is_completed: boolean | null
           month: number | null
           notes: string | null
+          recurring_id: string | null
+          recurring_period: string | null
           updated_at: string | null
           year: number | null
         }
@@ -202,6 +252,8 @@ export type Database = {
           is_completed?: boolean | null
           month?: number | null
           notes?: string | null
+          recurring_id?: string | null
+          recurring_period?: string | null
           updated_at?: string | null
           year?: number | null
         }
@@ -216,16 +268,30 @@ export type Database = {
           is_completed?: boolean | null
           month?: number | null
           notes?: string | null
+          recurring_id?: string | null
+          recurring_period?: string | null
           updated_at?: string | null
           year?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "transactions_recurring_id_fkey"
+            columns: ["recurring_id"]
+            isOneToOne: false
+            referencedRelation: "recurring_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      generate_recurring_transactions: {
+        Args: { p_today: string }
+        Returns: number
+      }
       is_app_owner: { Args: never; Returns: boolean }
     }
     Enums: {

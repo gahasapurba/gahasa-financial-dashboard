@@ -1,10 +1,12 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { Download } from 'lucide-react';
+import ExportDialog from '../system/ExportDialog';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { PageProps } from '../../pages/pages';
 import { useTheme } from '../../app/ThemeContext';
 import { budgetTotalOf, savingsAllocatedOf, totalIncomeOf } from '../../lib/budget';
 import { datePeriod } from '../../lib/period';
-import { Card, CardHead, Chip } from '../../ui';
+import { Button, Card, CardHead, Chip } from '../../ui';
 import { Money, MONTHS_ID, MONTHS_ID_SHORT, useMoneyText } from '../common';
 
 const COLORS = {
@@ -20,6 +22,7 @@ export default function AnalyticsPage(p: PageProps) {
   const { theme } = useTheme();
   const c = COLORS[theme];
   const money = useMoneyText();
+  const [exportOpen, setExportOpen] = useState(false);
 
   const rows = useMemo(() => {
     const spent = new Map<number, number>();
@@ -30,15 +33,15 @@ export default function AnalyticsPage(p: PageProps) {
     let running = Number(view.liquidData.pastSavingsTotal || 0);
     return view.budgetingList.map(b => {
       const income = totalIncomeOf(b);
-      // 35% income; bila income 0 pakai jumlah alokasi tersimpan (rumus Google Sheet).
-      const savings = income > 0 ? Math.round(income * 0.35) : savingsAllocatedOf(b);
-      const budget = budgetTotalOf(b);
+      // Nominal tersimpan per bulan (mengikuti aturan saat income disimpan).
+      const savings = savingsAllocatedOf(b, view.rules);
+      const budget = budgetTotalOf(b, view.rules);
       const hasData = spent.has(b.month);
       const actual = spent.get(b.month) || 0;
       running += savings;
       return { month: b.month, label: MONTHS_ID_SHORT[b.month - 1], income, savings, budget, actual, hasData, cumulative: running };
     });
-  }, [view.transactions, view.budgetingList, view.liquidData.pastSavingsTotal, period.year]);
+  }, [view.transactions, view.budgetingList, view.liquidData.pastSavingsTotal, view.rules, period.year]);
 
   const totals = rows.reduce((a, r) => ({ income: a.income + r.income, actual: a.actual + r.actual, savings: a.savings + r.savings, months: a.months + (r.hasData ? 1 : 0) }), { income: 0, actual: 0, savings: 0, months: 0 });
   const top = (key: 'income' | 'actual') => rows.reduce((m, r) => (r[key] > m[key] ? r : m), rows[0] || { month: 1, income: 0, actual: 0 });
@@ -58,7 +61,7 @@ export default function AnalyticsPage(p: PageProps) {
       <div className="gf-grid-4">
         <Card as="div" className="gf-stat"><div className="gf-kpi-label">Income {period.year}</div><div className="gf-kpi-value"><Money value={totals.income} /></div><div className="gf-hint">Tertinggi: {MONTHS_ID[topIncome.month - 1]}</div></Card>
         <Card as="div" className="gf-stat"><div className="gf-kpi-label">Pengeluaran {period.year}</div><div className="gf-kpi-value"><Money value={totals.actual} /></div><div className="gf-hint">Tertinggi: {totals.actual > 0 ? MONTHS_ID[topSpend.month - 1] : '—'}</div></Card>
-        <Card as="div" className="gf-stat"><div className="gf-kpi-label">Tabungan 35%</div><div className="gf-kpi-value"><Money value={totals.savings} /></div><div className="gf-hint">Ke kantong Bank Jago</div></Card>
+        <Card as="div" className="gf-stat"><div className="gf-kpi-label">Tabungan & investasi</div><div className="gf-kpi-value"><Money value={totals.savings} /></div><div className="gf-hint">Ke kantong Bank Jago</div></Card>
         <Card as="div" className="gf-stat"><div className="gf-kpi-label">Rata-rata belanja/bulan</div><div className="gf-kpi-value"><Money value={totals.months ? Math.round(totals.actual / totals.months) : 0} /></div><div className="gf-hint">{totals.months} bulan dengan data</div></Card>
       </div>
 
@@ -104,13 +107,13 @@ export default function AnalyticsPage(p: PageProps) {
       </div>
 
       <Card className="gf-section" aria-labelledby="recap-title">
-        <CardHead titleId="recap-title" eyebrow={`Rekap ${period.year}`} title="Tabel 12 bulan" />
+        <CardHead titleId="recap-title" eyebrow={`Rekap ${period.year}`} title="Tabel 12 bulan" actions={<Button size="sm" icon={<Download size={14} />} onClick={() => setExportOpen(true)}>Ekspor</Button>} />
         <div className="gf-table-wrap" style={{ marginTop: 12 }}>
           <table className="gf-table">
             <thead>
               <tr>
-                <th scope="col">Bulan</th><th scope="col" className="gf-r gf-hide-m">Income</th><th scope="col" className="gf-r gf-hide-m">Budget 65%</th>
-                <th scope="col" className="gf-r">Pengeluaran</th><th scope="col" className="gf-r">Selisih</th><th scope="col" className="gf-r gf-hide-m">Tabungan 35%</th><th scope="col" className="gf-r gf-hide-m">Akumulasi</th>
+                <th scope="col">Bulan</th><th scope="col" className="gf-r gf-hide-m">Income</th><th scope="col" className="gf-r gf-hide-m">Budget</th>
+                <th scope="col" className="gf-r">Pengeluaran</th><th scope="col" className="gf-r">Selisih</th><th scope="col" className="gf-r gf-hide-m">Tabungan</th><th scope="col" className="gf-r gf-hide-m">Akumulasi</th>
               </tr>
             </thead>
             <tbody>
@@ -144,6 +147,7 @@ export default function AnalyticsPage(p: PageProps) {
         </div>
         <p className="gf-hint" style={{ marginTop: 10 }}>Akumulasi dimulai dari tabungan tahun-tahun sebelumnya (<Money value={view.liquidData.pastSavingsTotal} />).</p>
       </Card>
+      <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} view={view} period={period} defaultScope="year" />
     </>
   );
 }

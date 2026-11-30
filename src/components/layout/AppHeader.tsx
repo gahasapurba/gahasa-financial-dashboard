@@ -1,4 +1,6 @@
-import { Eye, EyeOff, Lock, Monitor, Moon, Plus, Sparkles, Sun } from 'lucide-react';
+import { useState } from 'react';
+import { Download, Eye, EyeOff, Lock, Monitor, Moon, Plus, Sparkles, Sun } from 'lucide-react';
+import { InstallDialog, useInstallable } from '../../features/system/InstallApp';
 import { usePrivacy } from '../../app/PrivacyContext';
 import { useTheme } from '../../app/ThemeContext';
 import { MONTH_NAMES } from '../../lib/dataStore';
@@ -31,6 +33,8 @@ export function BrandMark({ size = 36 }: { size?: number }) {
 export default function AppHeader({ period, onPeriodChange, isConnected, onLock, onOpenDb, onOpenAiChat, onOpenAdd }: AppHeaderProps) {
   const privacy = usePrivacy();
   const theme = useTheme();
+  const installable = useInstallable();
+  const [install, setInstall] = useState(false);
   const ThemeIcon = theme.choice === 'system' ? Monitor : theme.choice === 'light' ? Sun : Moon;
   const years: number[] = YEAR_OPTIONS.includes(period.year as (typeof YEAR_OPTIONS)[number]) ? [...YEAR_OPTIONS] : [...YEAR_OPTIONS, period.year].sort();
 
@@ -75,11 +79,13 @@ export default function AppHeader({ period, onPeriodChange, isConnected, onLock,
             <span className="gf-dot" style={{ borderRadius: '50%', width: 8, height: 8, background: isConnected ? 'var(--accent)' : 'var(--warn)' }} aria-hidden="true" />
             {isConnected ? 'Tersambung' : 'Tidak tersambung'}
           </Button>
+          {installable.show && <IconButton size="sm" className="gf-hide-m" label="Pasang aplikasi" icon={<Download size={15} />} onClick={() => setInstall(true)} />}
           <IconButton size="sm" label="Kunci aplikasi" icon={<Lock size={15} />} onClick={onLock} />
           <Button size="sm" className="gf-hide-m" onClick={onOpenAiChat} icon={<Sparkles size={15} />}>AI Chat</Button>
           <Button size="sm" variant="primary" className="gf-hide-m" onClick={onOpenAdd} icon={<Plus size={15} />}>Catat</Button>
         </div>
       </div>
+      <InstallDialog open={install} onClose={() => setInstall(false)} />
     </header>
   );
 }

@@ -10,6 +10,7 @@ import TransactionList from '../transactions/TransactionList';
 import { Money, MONTHS_ID } from '../common';
 import { KpiStack, NetWorthHero } from './Summary';
 import SpendingTrendCard from './SpendingTrendCard';
+import BudgetAlerts from './BudgetAlerts';
 
 export default function DashboardPage(p: PageProps) {
   const { view, period } = p;
@@ -26,6 +27,8 @@ export default function DashboardPage(p: PageProps) {
         <NetWorthHero view={view} />
         <KpiStack view={view} />
       </div>
+
+      <BudgetAlerts view={view} />
 
       <div className="gf-grid-2 gf-section">
         <AllocationCard view={view} requirePin={p.requirePin} onSaveBudget={p.onSaveBudget} />

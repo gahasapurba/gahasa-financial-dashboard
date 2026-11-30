@@ -10,7 +10,9 @@ import { ToastProvider } from './app/ToastContext';
 import { PrivacyProvider } from './app/PrivacyContext';
 import ErrorBoundary from './app/ErrorBoundary';
 import { ThemeProvider } from './app/ThemeContext';
+import { registerServiceWorker } from './lib/pwa';
 
+registerServiceWorker();
 const queryClient = createQueryClient();
 const root = document.getElementById('root');
 if (!root) throw new Error('Elemen #root tidak ditemukan');

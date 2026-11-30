@@ -353,3 +353,19 @@ main.gf-main:focus { outline: none; }
 .gf-lock-card { width: 100%; max-width: 420px; padding: 28px; border-radius: var(--r-xl); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-pop); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); }
 .gf-link { background: none; border: 0; padding: 4px; color: var(--accent-ink); font: 600 13px var(--font-sans); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .gf-pin { font-family: var(--font-mono); font-size: 24px; letter-spacing: 0.45em; text-align: center; padding-right: 44px; }
+
+/* ---------- Aturan alokasi ---------- */
+.gf-rule-group { border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px 14px 6px; display: grid; gap: 0; }
+.gf-rule-group legend { padding: 0 6px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.gf-rule-group legend strong { color: var(--ink); text-transform: none; margin-left: 4px; }
+.gf-rule-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); }
+.gf-rule-row:first-of-type { border-top: 0; }
+.gf-rule-row label { font-size: 14px; font-weight: 600; }
+.gf-pct { position: relative; width: 96px; flex-shrink: 0; }
+.gf-pct .gf-input { text-align: right; padding-right: 28px; min-height: 38px; font-family: var(--font-mono); }
+.gf-pct span { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 700; }
+.gf-check { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.gf-check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.gf-alert--warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+.gf-alert--warn strong, .gf-alert--danger strong { color: inherit; }
+.gf-recurring { display: inline-flex; vertical-align: middle; margin-left: 6px; color: var(--accent-ink); }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Filter, Plus, Search, X } from 'lucide-react';
+import { Download, Filter, Plus, Search, X } from 'lucide-react';
+import ExportDialog from '../system/ExportDialog';
 import type { PageProps } from '../../pages/pages';
 import { useTransactionsView } from './useTransactionsView';
 import { localDateString } from '../../lib/dates';
@@ -50,6 +51,7 @@ export default function TransactionsPage(p: PageProps) {
     onRequirePin: p.requirePin,
   });
   const [filterOpen, setFilterOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const preset = presetOf(tv.sortRules);
   const byDate = tv.sortRules[0]?.field === 'date';
   const today = localDateString();
@@ -114,7 +116,10 @@ export default function TransactionsPage(p: PageProps) {
             <div className="gf-eyebrow">Semua tahun</div>
             <h1 className="gf-title" id="all-tx-title">Transaksi</h1>
           </div>
-          <Button variant="primary" icon={<Plus size={15} />} onClick={p.onAddClick} className="gf-hide-m">Catat</Button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <Button icon={<Download size={15} />} onClick={() => setExportOpen(true)}>Ekspor</Button>
+            <Button variant="primary" icon={<Plus size={15} />} onClick={p.onAddClick} className="gf-hide-m">Catat</Button>
+          </div>
         </div>
 
         <div className="gf-tx-toolbar">
@@ -161,6 +166,8 @@ export default function TransactionsPage(p: PageProps) {
           requirePin={p.requirePin}
         />
       </Card>
+
+      <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} view={p.view} period={p.period} filtered={tv.filteredTransactions} defaultScope={tv.activeFilterCount > 0 ? 'filtered' : 'all'} />
 
       <Dialog
         open={filterOpen}

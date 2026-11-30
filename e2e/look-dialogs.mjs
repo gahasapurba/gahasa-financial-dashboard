@@ -42,6 +42,9 @@ const SCENES = [
   { name: 'ai-chat', loggedIn: true, route: '/', act: async (p, d) => { await openAi(p, d); await p.type('textarea', 'Kopi susu 28rb jago jam 09:15\nGrab ke kantor 23.500 jago\nToken listrik 200rb mandiri'); } },
   { name: 'filter', loggedIn: true, route: '/transaksi', act: async (p) => { await click(p, 'button', /^\s*Filter/); await click(p, '.gf-dialog button.gf-chip', /Shopping/); } },
   { name: 'ubah-income', loggedIn: true, route: '/', act: async (p) => { await click(p, 'button', /Ubah income/); } },
+  { name: 'atur-alokasi', loggedIn: true, route: '/budget', act: async (p) => { await click(p, 'button', /Atur alokasi/); } },
+  { name: 'pengeluaran-berulang', loggedIn: true, route: '/budget', act: async (p) => { await click(p, 'button', /^Tambah$/); await p.type('[role=dialog] input[placeholder^="Misal: Langganan"]', 'Langganan streaming'); } },
+  { name: 'ekspor', loggedIn: true, route: '/transaksi', act: async (p) => { await click(p, 'button', /^Ekspor$/); } },
 ];
 
 const vite = spawn(path.join('node_modules', '.bin', 'vite'), ['--port', String(PORT), '--strictPort'], {

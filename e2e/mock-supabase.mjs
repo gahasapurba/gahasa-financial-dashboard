@@ -132,6 +132,39 @@ export async function installMock(page, { loggedIn = false, store = buildFixture
       return json(404, { msg: 'mock: unknown auth path ' + path });
     }
 
+    // ---- RPC: generate_recurring_transactions (logika sama dengan versi SQL) ----
+    if (path === '/rest/v1/rpc/generate_recurring_transactions') {
+      if (method === 'OPTIONS') return json(200, {});
+      const authz = req.headers()['authorization'] || '';
+      if (!authz.includes(fakeSession().access_token.split('.')[1])) return json(401, { code: '42501', message: 'permission denied for function generate_recurring_transactions' });
+      const today = body?.p_today;
+      let inserted = 0;
+      for (const r of store.recurring_transactions.filter(x => x.is_active && x.start_month <= today)) {
+        let [y, mo] = (r.last_generated_month || r.start_month).split('-').map(Number);
+        if (r.last_generated_month) { mo += 1; if (mo > 12) { mo = 1; y += 1; } }
+        let last = null;
+        for (;;) {
+          const mStr = `${y}-${String(mo).padStart(2, '0')}-01`;
+          if (mStr > today.slice(0, 7) + '-01' || (r.end_month && mStr > r.end_month)) break;
+          const dim = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+          const due = `${y}-${String(mo).padStart(2, '0')}-${String(Math.min(r.day_of_month, dim)).padStart(2, '0')}`;
+          if (due > today) break;
+          const period = mStr.slice(0, 7);
+          if (!store.transactions.some(t => t.recurring_id === r.id && t.recurring_period === period)) {
+            store.transactions.unshift({ id: newId(), date: due, description: r.description, category: r.category, amount: r.amount, account: r.account,
+              is_completed: true, notes: 'Berulang otomatis', recurring_id: r.id, recurring_period: period, year: y, month: mo,
+              created_at: `${due}T12:00:00+07:00`, updated_at: `${due}T12:00:00+07:00` });
+            inserted++;
+          }
+          last = mStr;
+          mo += 1; if (mo > 12) { mo = 1; y += 1; }
+        }
+        if (last) r.last_generated_month = last;
+      }
+      writes.push({ method: 'RPC', table: 'generate_recurring_transactions', body });
+      return json(200, inserted);
+    }
+
     // ---- REST ----
     const m = /^\/rest\/v1\/([a-z_]+)$/.exec(path);
     if (!m) return json(404, { message: 'mock: unknown path ' + path });
@@ -187,6 +220,7 @@ export async function installMock(page, { loggedIn = false, store = buildFixture
           const row = { id: newId(), created_at: stamp, updated_at: stamp, ...item };
           if (table === 'transactions') { row.year = Number(row.date.slice(0, 4)); row.month = Number(row.date.slice(5, 7)); }
           if (table === 'settings') delete row.id;
+          if (table === 'recurring_transactions') Object.assign(row, { is_active: item.is_active ?? true, last_generated_month: null, end_month: item.end_month ?? null, notes: item.notes ?? null });
           rows.unshift(row);
           result.push(row);
         }

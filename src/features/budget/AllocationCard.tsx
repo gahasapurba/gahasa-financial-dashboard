@@ -5,6 +5,7 @@ import type { BudgetUpdate } from '../../types/models';
 import { Button, Card, CardHead, Progress } from '../../ui';
 import { EXPENSE_GROUPS, Money, MONTHS_ID } from '../common';
 import IncomeDialog from './IncomeDialog';
+import { pctLabel } from '../../lib/allocation';
 
 interface Props {
   view: FinanceView;
@@ -12,7 +13,7 @@ interface Props {
   onSaveBudget: (year: number, month: number, update: BudgetUpdate) => Promise<unknown>;
 }
 
-/** Realisasi belanja vs limit per kategori (65% income) + tombol Ubah Income. */
+/** Realisasi belanja vs limit per kategori + tombol Ubah income. */
 export default function AllocationCard({ view, requirePin, onSaveBudget }: Props) {
   const [editing, setEditing] = useState(false);
   const b = view.currentBudget;
@@ -40,7 +41,7 @@ export default function AllocationCard({ view, requirePin, onSaveBudget }: Props
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'baseline', flexWrap: 'wrap' }}>
                 <span style={{ fontWeight: 600, fontSize: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span className="gf-dot" style={{ background: g.color }} aria-hidden="true" />
-                  {g.label} <span className="gf-muted" style={{ fontWeight: 500 }}>{g.pct}%</span>
+                  {g.label} <span className="gf-muted" style={{ fontWeight: 500 }}>{pctLabel(view.totalIncome > 0 && limit > 0 ? (limit / view.totalIncome) * 100 : view.rules.expenses[g.key])}</span>
                 </span>
                 <span style={{ fontSize: 13 }} className="gf-muted">
                   <Money value={spent} style={{ color: over ? 'var(--danger-ink)' : 'var(--ink)', fontWeight: 600 }} /> / <Money value={limit} />
@@ -56,7 +57,7 @@ export default function AllocationCard({ view, requirePin, onSaveBudget }: Props
         })}
       </ul>
 
-      <IncomeDialog open={editing} onClose={() => setEditing(false)} budget={b} onSave={onSaveBudget} />
+      <IncomeDialog open={editing} onClose={() => setEditing(false)} budget={b} onSave={onSaveBudget} rules={view.rules} />
     </Card>
   );
 }

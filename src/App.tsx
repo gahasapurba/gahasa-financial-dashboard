@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import TransactionFormDialog from './features/transactions/TransactionFormDialog';
 import GeminiChatSyncModal from './components/GeminiChatSyncModal';
@@ -9,18 +9,28 @@ import { DesktopTabs, MobileNav } from './components/layout/AppNavigation';
 import { AuthProvider, useAuth } from './app/AuthContext';
 import { usePrivacy } from './app/PrivacyContext';
 import { useFinanceView, usePeriod } from './app/useFinanceView';
-import { useSaveBudget, useTransactionMutations, useUpdateAsset } from './lib/queries';
+import { useGenerateRecurring, useSaveBudget, useTransactionMutations, useUpdateAsset } from './lib/queries';
+import { localDateString } from './lib/dates';
 import { AssetsPage, BudgetPage, DashboardPage, TransactionsPage, type PageProps } from './pages/pages';
 import type { Transaction, TransactionInput } from './types/models';
 import { Alert, Button } from './ui';
+import { useClearToasts, useToast } from './app/ToastContext';
+import { crossedAlert } from './lib/alerts';
+import { datePeriod } from './lib/period';
+import { EXPENSE_GROUPS } from './features/common';
+import { pctLabel } from './lib/allocation';
 
 // Diagram memakai Recharts (besar) → dimuat terpisah saat halaman dibuka.
 const AnalyticsPage = lazy(() => import('./features/analytics/AnalyticsPage'));
 
 export default function App() {
   const privacy = usePrivacy();
+  const clearToasts = useClearToasts();
+  const { hide } = privacy;
+  // Saat terkunci: sembunyikan nominal & hapus toast (bisa memuat nama transaksi).
+  const onLocked = useCallback(() => { hide(); clearToasts(); }, [hide, clearToasts]);
   return (
-    <AuthProvider onLocked={privacy.hide}>
+    <AuthProvider onLocked={onLocked}>
       <Shell />
     </AuthProvider>
   );
@@ -33,6 +43,37 @@ function Shell() {
   const view = useFinanceView(period, !isLocked);
 
   const txMutations = useTransactionMutations();
+  const notify = useToast();
+
+  // Catat transaksi berulang yang jatuh tempo, sekali setiap kali aplikasi terbuka (setelah login).
+  const generate = useGenerateRecurring();
+  const generatedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (isLocked) { generatedFor.current = null; return; }
+    const today = localDateString();
+    if (generatedFor.current === today) return;
+    generatedFor.current = today;
+    generate.mutateAsync(today)
+      .then(n => { if (n > 0) notify(`${n} transaksi berulang dicatat otomatis.`, 'success'); })
+      .catch(err => console.error('Gagal mencatat transaksi berulang:', err));
+  }, [isLocked]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Notifikasi bila transaksi baru membuat kategori bulan terpilih melewati ambang/limit.
+  const warnIfCrossed = (items: TransactionInput[]) => {
+    const spent = { ...view.actualSpentByCategory };
+    for (const tx of items) {
+      const p = datePeriod(tx.date);
+      if (p.year !== period.year || p.month !== period.month) continue;
+      const g = EXPENSE_GROUPS.find(x => x.match === tx.category);
+      if (!g) continue;
+      const before = spent[g.match] || 0;
+      const limit = Number(view.currentBudget[g.key] || 0);
+      const level = crossedAlert(before, Number(tx.amount), limit, view.rules.alertThreshold);
+      spent[g.match] = before + Number(tx.amount);
+      if (level === 'over') notify(`${g.label} lewat budget bulan ini (${Math.round((spent[g.match] / limit) * 100)}% terpakai).`, 'error');
+      else if (level === 'warn') notify(`${g.label} sudah ${Math.round((spent[g.match] / limit) * 100)}% terpakai (ambang ${pctLabel(view.rules.alertThreshold)}).`, 'info');
+    }
+  };
   const saveBudget = useSaveBudget();
   const updateAsset = useUpdateAsset();
 
@@ -101,7 +142,7 @@ function Shell() {
       <TransactionFormDialog
         open={isAddModalOpen}
         onClose={() => { setIsAddModalOpen(false); setEditingTx(null); }}
-        onAdd={(tx) => txMutations.add.mutateAsync(tx)}
+        onAdd={async (tx) => { const saved = await txMutations.add.mutateAsync(tx); warnIfCrossed([tx]); return saved; }}
         onUpdate={(id, fields) => txMutations.update.mutateAsync({ id, fields })}
         initialData={editingTx}
         categories={view.expenseCategories}
@@ -111,7 +152,7 @@ function Shell() {
       <GeminiChatSyncModal
         isOpen={isGeminiModalOpen}
         onClose={() => setIsGeminiModalOpen(false)}
-        onBatchAdd={(list: TransactionInput[]) => txMutations.addBatch.mutateAsync(list)}
+        onBatchAdd={async (list: TransactionInput[]) => { const saved = await txMutations.addBatch.mutateAsync(list); warnIfCrossed(list); return saved; }}
         categories={view.expenseCategories}
         transactions={view.transactions}
       />

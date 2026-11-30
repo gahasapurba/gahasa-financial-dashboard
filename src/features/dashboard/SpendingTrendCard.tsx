@@ -18,8 +18,8 @@ export default function SpendingTrendCard({ view, period, onPeriodChange }: { vi
       const p = datePeriod(t.date);
       if (p.year === period.year) spent[p.month - 1] += Number(t.amount || 0);
     }
-    return spent.map((v, i) => ({ month: i + 1, spent: v, limit: budgetTotalOf(view.budgetingList.find(b => b.month === i + 1) || {}) }));
-  }, [view.transactions, view.budgetingList, period.year]);
+    return spent.map((v, i) => ({ month: i + 1, spent: v, limit: budgetTotalOf(view.budgetingList.find(b => b.month === i + 1) || {}, view.rules) }));
+  }, [view.transactions, view.budgetingList, view.rules, period.year]);
 
   const max = Math.max(1, ...data.map(d => Math.max(d.spent, d.limit))) * 1.08;
   const currentLimit = data[period.month - 1]?.limit || 0;

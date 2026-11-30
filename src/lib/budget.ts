@@ -1,29 +1,11 @@
 import type { BudgetMonth, BudgetUpdate, Transaction } from '../types/models';
+import { DEFAULT_RULES, EXPENSE_KEYS, SAVINGS_KEYS, expensePct, savingsPct, type AllocationRules } from './allocation';
 import { datePeriod } from './period';
 
 /**
- * Aturan alokasi 50/30/20 versi Google Sheet pemilik:
- *   Tabungan & investasi 35% (General 10, Marriage 5, Family 5, Social 5, Emergency 5, Investasi 5)
- *   Pengeluaran 65% (Housing 21, Subscriptions 11, Daily Needs 25, Shopping 8)
+ * Perhitungan budget bulanan. Persentase dari aturan alokasi (lib/allocation);
+ * bawaan = aturan Google Sheet lama (tabungan 35%, belanja 65%).
  */
-export const SAVINGS_ALLOCATION = {
-  general_savings: 0.10,
-  marriage_savings: 0.05,
-  family_savings: 0.05,
-  social_savings: 0.05,
-  emergency_savings: 0.05,
-  investments: 0.05,
-} as const;
-
-export const EXPENSE_ALLOCATION = {
-  housing_budget: 0.21,
-  subscriptions_budget: 0.11,
-  daily_needs_budget: 0.25,
-  shopping_budget: 0.08,
-} as const;
-
-export const SAVINGS_RATIO = 0.35;
-export const EXPENSE_RATIO = 0.65;
 
 const num = (v: unknown) => Number(v || 0);
 
@@ -31,36 +13,39 @@ export function totalIncomeOf(b: Partial<BudgetMonth> | null | undefined): numbe
   return num(b?.monthly_salary) + num(b?.bonus_allowance);
 }
 
-/** Limit pengeluaran bulan ini: 65% income; bila income 0, jumlah limit per kategori. */
-export function budgetTotalOf(b: Partial<BudgetMonth>): number {
+/** Jumlah limit belanja yang tersimpan untuk bulan itu. */
+export function storedExpenseTotal(b: Partial<BudgetMonth>): number {
+  return EXPENSE_KEYS.reduce((acc, k) => acc + num(b[k]), 0);
+}
+
+/**
+ * Limit pengeluaran bulan ini. Memakai limit per kategori yang tersimpan saat
+ * income disimpan (jadi mengubah aturan tidak mengubah bulan lama); bila belum
+ * ada, persentase belanja dari aturan × income.
+ */
+export function budgetTotalOf(b: Partial<BudgetMonth>, rules: AllocationRules = DEFAULT_RULES): number {
+  const stored = storedExpenseTotal(b);
+  if (stored > 0) return stored;
   const income = totalIncomeOf(b);
-  if (income > 0) return Math.round(income * EXPENSE_RATIO);
-  return num(b.housing_budget) + num(b.subscriptions_budget) + num(b.daily_needs_budget) + num(b.shopping_budget);
+  return income > 0 ? Math.round((income * expensePct(rules)) / 100) : 0;
 }
 
-export function savingsAllocatedOf(b: Partial<BudgetMonth>): number {
-  return (Object.keys(SAVINGS_ALLOCATION) as (keyof typeof SAVINGS_ALLOCATION)[]).reduce((acc, k) => acc + num(b[k]), 0);
+/** Tabungan & investasi bulan itu (nominal tersimpan; bila kosong, persen aturan × income). */
+export function savingsAllocatedOf(b: Partial<BudgetMonth>, rules: AllocationRules = DEFAULT_RULES): number {
+  const stored = SAVINGS_KEYS.reduce((acc, k) => acc + num(b[k]), 0);
+  if (stored > 0) return stored;
+  const income = totalIncomeOf(b);
+  return income > 0 ? Math.round((income * savingsPct(rules)) / 100) : 0;
 }
 
-/** Objek yang disimpan saat "Simpan & Recalculate" di form Ubah Income. */
-export function buildBudgetUpdate(salary: number, bonus: number, notes: string): BudgetUpdate {
+/** Objek yang disimpan saat income diubah: semua pos dihitung dari aturan. */
+export function buildBudgetUpdate(salary: number, bonus: number, notes: string, rules: AllocationRules = DEFAULT_RULES): BudgetUpdate {
   const income = salary + bonus;
-  const r = (p: number) => Math.round(income * p);
-  return {
-    monthly_salary: salary,
-    bonus_allowance: bonus,
-    notes,
-    general_savings: r(SAVINGS_ALLOCATION.general_savings),
-    marriage_savings: r(SAVINGS_ALLOCATION.marriage_savings),
-    family_savings: r(SAVINGS_ALLOCATION.family_savings),
-    social_savings: r(SAVINGS_ALLOCATION.social_savings),
-    emergency_savings: r(SAVINGS_ALLOCATION.emergency_savings),
-    investments: r(SAVINGS_ALLOCATION.investments),
-    housing_budget: r(EXPENSE_ALLOCATION.housing_budget),
-    subscriptions_budget: r(EXPENSE_ALLOCATION.subscriptions_budget),
-    daily_needs_budget: r(EXPENSE_ALLOCATION.daily_needs_budget),
-    shopping_budget: r(EXPENSE_ALLOCATION.shopping_budget),
-  };
+  const r = (pct: number) => Math.round((income * pct) / 100);
+  const out: BudgetUpdate = { monthly_salary: salary, bonus_allowance: bonus, notes };
+  for (const k of SAVINGS_KEYS) out[k] = r(rules.savings[k]);
+  for (const k of EXPENSE_KEYS) out[k] = r(rules.expenses[k]);
+  return out;
 }
 
 export function transactionsInPeriod(transactions: Transaction[], year: number, month: number): Transaction[] {

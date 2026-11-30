@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 
 const PROJECT_ID = process.env.SUPABASE_PROJECT_ID || 'grxqecmplrbgjhhxzmaz';
-const TABLES = ['categories', 'transactions', 'budgeting', 'assets', 'settings', 'app_owners'];
+const TABLES = ['categories', 'transactions', 'budgeting', 'assets', 'settings', 'app_owners', 'recurring_transactions'];
 
 function readToken() {
   if (process.env.SUPABASE_MGMT_TOKEN) return process.env.SUPABASE_MGMT_TOKEN;

@@ -1,30 +1,35 @@
 import { useState } from 'react';
-import { Coins, Pencil } from 'lucide-react';
+import { Coins, Pencil, SlidersHorizontal } from 'lucide-react';
 import type { PageProps } from '../../pages/pages';
-import { SAVINGS_ALLOCATION, totalIncomeOf } from '../../lib/budget';
+import { savingsAllocatedOf, totalIncomeOf } from '../../lib/budget';
+import { pctLabel, SAVINGS_KEYS, SAVINGS_LABELS, savingsPct, type SavingsKey } from '../../lib/allocation';
 import type { BudgetMonth } from '../../types/models';
-import { Card, CardHead, Chip, IconButton } from '../../ui';
+import { Button, Card, CardHead, Chip, IconButton } from '../../ui';
 import { Money, MONTHS_ID } from '../common';
 import AllocationCard from './AllocationCard';
 import IncomeDialog from './IncomeDialog';
+import AllocationRulesDialog from './AllocationRulesDialog';
+import RecurringCard from '../recurring/RecurringCard';
 
-const POCKETS: { key: keyof typeof SAVINGS_ALLOCATION; label: string; color: string }[] = [
-  { key: 'general_savings', label: 'General Savings', color: '#10b981' },
-  { key: 'marriage_savings', label: 'Marriage Savings', color: '#14b8a6' },
-  { key: 'family_savings', label: 'Family Savings', color: '#06b6d4' },
-  { key: 'social_savings', label: 'Social Savings', color: '#3b82f6' },
-  { key: 'emergency_savings', label: 'Emergency Savings', color: '#ef4444' },
-];
+const POCKET_COLORS: Record<SavingsKey, string> = {
+  general_savings: '#10b981', marriage_savings: '#14b8a6', family_savings: '#06b6d4',
+  social_savings: '#3b82f6', emergency_savings: '#ef4444', investments: '#f59e0b',
+};
 
 /** Budget & Tabungan: alokasi belanja, tabungan 35%, dan income tiap bulan. */
 export default function BudgetPage(p: PageProps) {
   const { view, period } = p;
   const b = view.currentBudget;
   const income = view.totalIncome;
-  const invest = Math.round(income * SAVINGS_ALLOCATION.investments);
-  const emas = Math.round(income * 0.025);
+  const rules = view.rules;
+  // Nominal tersimpan bulan ini; bila belum ada, hitung dari aturan.
+  const pocket = (k: SavingsKey) => Number(b[k] || 0) || Math.round((income * rules.savings[k]) / 100);
+  const invest = pocket('investments');
+  const emas = Math.round((invest * rules.goldShare) / 100);
   const saham = invest - emas;
+  const totalSavings = savingsAllocatedOf(b, rules);
   const [editMonth, setEditMonth] = useState<BudgetMonth | null>(null);
+  const [rulesOpen, setRulesOpen] = useState(false);
 
   return (
     <>
@@ -33,25 +38,34 @@ export default function BudgetPage(p: PageProps) {
         <AllocationCard view={view} requirePin={p.requirePin} onSaveBudget={p.onSaveBudget} />
 
         <Card aria-labelledby="sav-title">
-          <CardHead titleId="sav-title" eyebrow={`Tabungan 35% · ${MONTHS_ID[b.month - 1]}`} title={<>Ke kantong Bank Jago · <Money value={Math.round(income * 0.35)} /></>} />
+          <CardHead
+            titleId="sav-title"
+            eyebrow={`Tabungan & investasi · ${MONTHS_ID[b.month - 1]}`}
+            title={<>Ke kantong Bank Jago · <Money value={totalSavings} /></>}
+            actions={<Button size="sm" icon={<SlidersHorizontal size={14} />} onClick={() => p.requirePin(() => setRulesOpen(true))}>Atur alokasi</Button>}
+          />
           <ul className="gf-pockets" style={{ listStyle: 'none', marginTop: 16 }}>
-            {POCKETS.map(x => (
-              <li key={x.key} className="gf-pocket">
-                <div className="gf-pocket-name"><span className="gf-dot" style={{ background: x.color }} aria-hidden="true" />{x.label} · {SAVINGS_ALLOCATION[x.key] * 100}%</div>
-                <div className="gf-pocket-value"><Money value={Math.round(income * SAVINGS_ALLOCATION[x.key])} /></div>
+            {SAVINGS_KEYS.filter(k => k !== 'investments').map(k => (
+              <li key={k} className="gf-pocket">
+                <div className="gf-pocket-name"><span className="gf-dot" style={{ background: POCKET_COLORS[k] }} aria-hidden="true" />{SAVINGS_LABELS[k]} · {pctLabel(rules.savings[k])}</div>
+                <div className="gf-pocket-value"><Money value={pocket(k)} /></div>
               </li>
             ))}
           </ul>
           <div className="gf-pocket" style={{ marginTop: 12, borderColor: 'var(--warn)', background: 'var(--warn-soft)' }}>
-            <div className="gf-pocket-name" style={{ color: 'var(--warn)' }}><Coins size={14} aria-hidden="true" /> Investasi 5% · <Money value={invest} /> <Chip tone="warn">50% emas · 50% saham</Chip></div>
+            <div className="gf-pocket-name" style={{ color: 'var(--warn)', flexWrap: 'wrap' }}><Coins size={14} aria-hidden="true" /> Investasi {pctLabel(rules.savings.investments)} · <Money value={invest} /> <Chip tone="warn">{rules.goldShare}% emas · {100 - rules.goldShare}% saham</Chip></div>
             <div className="gf-pockets" style={{ marginTop: 10 }}>
-              <div><div className="gf-hint">Emas (2,5%)</div><div className="gf-pocket-value"><Money value={emas} /></div></div>
-              <div><div className="gf-hint">Saham & reksadana (2,5%)</div><div className="gf-pocket-value"><Money value={saham} /></div></div>
+              <div><div className="gf-hint">Emas</div><div className="gf-pocket-value"><Money value={emas} /></div></div>
+              <div><div className="gf-hint">Saham & reksadana</div><div className="gf-pocket-value"><Money value={saham} /></div></div>
             </div>
           </div>
-          {income === 0 && <p className="gf-hint" style={{ marginTop: 12 }}>Income bulan ini belum diisi — tekan “Ubah income”.</p>}
+          <p className="gf-hint" style={{ marginTop: 12 }}>
+            {income === 0 ? 'Income bulan ini belum diisi — tekan “Ubah income”.' : `Aturan saat ini: tabungan ${pctLabel(savingsPct(rules))} dari income.`}
+          </p>
         </Card>
       </div>
+
+      <RecurringCard rules={view.recurring} categories={view.expenseCategories} requirePin={p.requirePin} />
 
       <Card className="gf-section" aria-labelledby="months-title">
         <CardHead titleId="months-title" eyebrow={`Tahun ${period.year}`} title={<>Income per bulan · <Money value={view.budgetingList.reduce((a, m) => a + totalIncomeOf(m), 0)} /></>} />
@@ -82,8 +96,10 @@ export default function BudgetPage(p: PageProps) {
         </div>
       </Card>
 
+      <AllocationRulesDialog open={rulesOpen} onClose={() => setRulesOpen(false)} rules={rules} currentBudget={b} onSaveBudget={p.onSaveBudget} />
+
       {editMonth && (
-        <IncomeDialog open onClose={() => setEditMonth(null)} budget={{ ...editMonth, year: period.year }} onSave={p.onSaveBudget} />
+        <IncomeDialog open onClose={() => setEditMonth(null)} budget={{ ...editMonth, year: period.year }} onSave={p.onSaveBudget} rules={rules} />
       )}
     </>
   );

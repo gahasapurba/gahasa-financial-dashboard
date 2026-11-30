@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router';
-import { Database, Plus, Sparkles } from 'lucide-react';
+import { Database, Download, Plus, Sparkles } from 'lucide-react';
+import { InstallDialog, useInstallable } from '../../features/system/InstallApp';
 import { TABS } from '../../app/navigation';
 import { Dialog } from '../../ui';
 
@@ -26,6 +27,8 @@ export function DesktopTabs({ transactionCount }: { transactionCount: number }) 
 export function MobileNav({ onOpenAdd, onOpenAiChat, onOpenDb }: { onOpenAdd: () => void; onOpenAiChat: () => void; onOpenDb: () => void }) {
   const { search } = useLocation();
   const [sheet, setSheet] = useState(false);
+  const [install, setInstall] = useState(false);
+  const installable = useInstallable();
   const pick = (fn: () => void) => { setSheet(false); setTimeout(fn, 0); };
   return (
     <>
@@ -51,8 +54,14 @@ export function MobileNav({ onOpenAdd, onOpenAiChat, onOpenDb }: { onOpenAdd: ()
           <button type="button" className="gf-btn gf-btn--ghost gf-btn--block" onClick={() => pick(onOpenDb)}>
             <Database size={16} /> Status koneksi database
           </button>
+          {installable.show && (
+            <button type="button" className="gf-btn gf-btn--ghost gf-btn--block" onClick={() => pick(() => setInstall(true))}>
+              <Download size={16} /> Pasang aplikasi ke layar utama
+            </button>
+          )}
         </div>
       </Dialog>
+      <InstallDialog open={install} onClose={() => setInstall(false)} />
     </>
   );
 }

@@ -132,6 +132,59 @@ try {
   await click(page, '[role=dialog] button', /^Simpan$/);
   ok('saldo aset tersimpan', writes('PATCH', 'assets') === 1 && Number(mock.store.assets.find(a => a.name.includes('JHT')).balance) === 4100000);
 
+  // --- Fase 4: peringatan budget ---
+  await click(page, '.gf-tabs a', /Ringkasan/);
+  ok('banner peringatan budget tampil', /Peringatan budget/i.test(await text(page)));
+
+  // --- Fase 4: atur alokasi ---
+  await click(page, '.gf-tabs a', /Budget/);
+  await click(page, 'button', /Atur alokasi/);
+  await fill(page, '#rule-general_savings', '12');
+  await click(page, '[role=dialog] button', /Simpan aturan/);
+  ok('total ≠ 100% ditolak', /harus/i.test(await dialogText(page)) && !mock.store.settings.some(s => s.key === 'allocation_rules'));
+  await fill(page, '#rule-emergency_savings', '3');
+  const budgetPosts = writes('POST', 'budgeting');
+  await click(page, '[role=dialog] button', /Simpan aturan/);
+  const savedRules = mock.store.settings.find(s => s.key === 'allocation_rules')?.value;
+  const nov2 = mock.store.budgeting.find(b => b.month === 11);
+  const inc = Number(nov2.monthly_salary) + Number(nov2.bonus_allowance);
+  ok('aturan alokasi tersimpan', savedRules?.savings?.general_savings === 12 && savedRules?.savings?.emergency_savings === 3);
+  ok('bulan berjalan dihitung ulang dengan aturan baru', writes('POST', 'budgeting') === budgetPosts + 1 && Number(nov2.general_savings) === Math.round(inc * 0.12) && Number(nov2.emergency_savings) === Math.round(inc * 0.03));
+
+  // --- Fase 4: pengeluaran berulang ---
+  const beforeRec = txCount();
+  await click(page, 'button', /^Tambah$/);
+  await page.type('[role=dialog] input[placeholder^="Misal: Langganan"]', 'UJI OTOMATIS langganan');
+  await fill(page, '[role=dialog] input[inputmode=numeric]', '50000');
+  await fill(page, '[role=dialog] input[type=number]', '1');
+  await page.$eval('[role=dialog] input[type=month]', (el) => {
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    set.call(el, '2026-10'); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await settle(page);
+  ok('info bulan lalu ikut dicatat tampil', /bulan-bulan sebelumnya/i.test(await dialogText(page)));
+  await click(page, '[role=dialog] button', /^Simpan$/);
+  await settle(page);
+  const recTx = mock.store.transactions.filter(t => t.description === 'UJI OTOMATIS langganan').map(t => t.date).sort();
+  ok('aturan berulang tersimpan & transaksi jatuh tempo dicatat', mock.store.recurring_transactions.length === 1 && JSON.stringify(recTx) === '["2026-10-01","2026-11-01"]' && txCount() === beforeRec + 2, JSON.stringify(recTx));
+  ok('notifikasi transaksi berulang', /2 transaksi berulang dicatat/.test(await text(page)));
+  await click(page, 'button', /Jeda UJI OTOMATIS langganan/);
+  ok('aturan bisa dijeda', mock.store.recurring_transactions[0].is_active === false);
+
+  // --- Fase 4: ekspor Excel ---
+  const dl = (await import('node:fs')).mkdtempSync((await import('node:path')).join((await import('node:os')).tmpdir(), 'gf-dl-'));
+  await (await page.createCDPSession()).send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dl });
+  await click(page, '.gf-tabs a', /^Transaksi/);
+  await click(page, 'button', /^Ekspor$/);
+  await click(page, '[role=dialog] button', /^Tahun 2026$/);
+  await click(page, '[role=dialog] button', /Unduh Excel/);
+  await sleep(1200);
+  const fsm = await import('node:fs');
+  const files = fsm.readdirSync(dl);
+  const xlsx = files.find(f => f.endsWith('.xlsx'));
+  const head = xlsx ? fsm.readFileSync((await import('node:path')).join(dl, xlsx)).subarray(0, 2).toString() : '';
+  ok('file Excel terunduh & valid (ZIP)', !!xlsx && head === 'PK', files.join(','));
+
   // --- Tema ---
   const t0 = await page.evaluate(() => document.documentElement.dataset.theme);
   await click(page, 'header button', /Tema/);

@@ -53,6 +53,8 @@ export function buildFixtures() {
         account: ACCOUNTS[n % 7 === 0 ? 2 : n % 2],
         is_completed: true,
         notes: null,
+        recurring_id: null,
+        recurring_period: null,
         year: d.getUTCFullYear(),
         month: d.getUTCMonth() + 1,
         created_at: `${date}T${hour}:15:00+07:00`,
@@ -105,5 +107,5 @@ export function buildFixtures() {
     },
   ];
 
-  return { categories, transactions, budgeting, assets, settings };
+  return { categories, transactions, budgeting, assets, settings, recurring_transactions: [] };
 }

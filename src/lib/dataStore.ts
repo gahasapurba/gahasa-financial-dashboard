@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient';
+import { DEFAULT_RULES, normalizeRules, pctLabel, validateRules, type AllocationRules } from './allocation';
 import type {
-  Asset, BudgetMonth, BudgetRow, BudgetUpdate, Category, FinanceProfile, LiquidAccounts, Transaction, TransactionInput,
+  Asset, BudgetMonth, BudgetRow, BudgetUpdate, Category, FinanceProfile, LiquidAccounts, RecurringInput, RecurringRule, Transaction, TransactionInput,
 } from '../types/models';
 
 /**
@@ -18,6 +19,7 @@ export const MONTH_NAMES = [
 ] as const;
 
 const FINANCE_PROFILE_KEY = 'finance_profile';
+const ALLOCATION_KEY = 'allocation_rules';
 const PAGE_SIZE = 1000;
 
 function fail(action: string, error: { message?: string } | null): never {
@@ -174,14 +176,63 @@ export async function getFinanceProfile(): Promise<FinanceProfile | null> {
   return (data?.value as FinanceProfile | undefined) || null;
 }
 
+// 6. Aturan alokasi (bisa diatur) -------------------------------------------
+
+export async function getAllocationRules(): Promise<AllocationRules> {
+  const { data, error } = await supabase.from('settings').select('value').eq('key', ALLOCATION_KEY).maybeSingle();
+  if (error) fail('memuat aturan alokasi', error);
+  return data?.value ? normalizeRules(data.value) : DEFAULT_RULES;
+}
+
+export async function saveAllocationRules(rules: AllocationRules): Promise<AllocationRules> {
+  const errors = validateRules(rules);
+  if (errors.length) throw new Error(errors.join(' '));
+  const { error } = await supabase.from('settings').upsert({ key: ALLOCATION_KEY, value: rules as unknown as Record<string, unknown>, updated_at: new Date().toISOString() } as never);
+  if (error) fail('menyimpan aturan alokasi', error);
+  return rules;
+}
+
+// 7. Pengeluaran berulang -------------------------------------------------------
+
+export async function getRecurringRules(): Promise<RecurringRule[]> {
+  const { data, error } = await supabase.from('recurring_transactions').select('*').order('day_of_month').order('description');
+  if (error) fail('memuat pengeluaran berulang', error);
+  return data || [];
+}
+
+export async function addRecurringRule(rule: RecurringInput): Promise<RecurringRule> {
+  const { data, error } = await supabase.from('recurring_transactions').insert([rule]).select().single();
+  if (error) fail('menyimpan pengeluaran berulang', error);
+  return data;
+}
+
+export async function updateRecurringRule(id: string, fields: Partial<RecurringInput>): Promise<RecurringRule> {
+  const { data, error } = await supabase.from('recurring_transactions').update(fields).eq('id', id).select().single();
+  if (error) fail('memperbarui pengeluaran berulang', error);
+  return data;
+}
+
+export async function deleteRecurringRule(id: string): Promise<void> {
+  const { data, error } = await supabase.from('recurring_transactions').delete().eq('id', id).select('id');
+  if (error) fail('menghapus pengeluaran berulang', error);
+  if (!data || data.length === 0) throw new Error('Gagal menghapus: aturan tidak ditemukan.');
+}
+
+/** Catat transaksi berulang yang sudah jatuh tempo sampai `today` (YYYY-MM-DD lokal). Mengembalikan jumlah yang dibuat. */
+export async function generateRecurring(today: string): Promise<number> {
+  const { data, error } = await supabase.rpc('generate_recurring_transactions', { p_today: today });
+  if (error) fail('mencatat transaksi berulang', error);
+  return Number(data || 0);
+}
+
 // Helper: saldo kantong likuid Bank Jago = saldo awal (profil) + akumulasi budget
-export function calculateDynamicLiquidAccounts(budgetingList: BudgetMonth[] | null | undefined, profile: FinanceProfile | null | undefined): LiquidAccounts {
+export function calculateDynamicLiquidAccounts(budgetingList: BudgetMonth[] | null | undefined, profile: FinanceProfile | null | undefined, rules: AllocationRules = DEFAULT_RULES): LiquidAccounts {
   const base = profile?.pocket_baseline || {};
   const n = (v: unknown) => Number(v || 0);
   const sum = (key: keyof BudgetMonth) => (budgetingList || []).reduce((acc, b) => acc + n(b[key]), 0);
 
   const bInvestments = sum('investments');
-  const bEmas = Math.round(bInvestments / 2);
+  const bEmas = Math.round((bInvestments * rules.goldShare) / 100);
   const bSaham = bInvestments - bEmas;
 
   const pastSavingsByYear = profile?.past_savings_by_year || {};
@@ -189,13 +240,13 @@ export function calculateDynamicLiquidAccounts(budgetingList: BudgetMonth[] | nu
   const currentYearSavingsTotal = n(profile?.current_year_savings_total);
 
   const pockets = [
-    { name: 'General Savings', balance: n(base.general) + sum('general_savings'), ratio: '10%', notes: 'Kantong Utama Tabungan', color: '#10b981' },
-    { name: 'Marriage Savings', balance: n(base.marriage) + sum('marriage_savings'), ratio: '5%', notes: 'Kantong Persiapan Pernikahan', color: '#14b8a6' },
-    { name: 'Family Savings', balance: n(base.family) + sum('family_savings'), ratio: '5%', notes: 'Kantong Tabungan Keluarga', color: '#06b6d4' },
-    { name: 'Social Savings', balance: n(base.social) + sum('social_savings'), ratio: '5%', notes: 'Kantong Tabungan Sosial', color: '#3b82f6' },
-    { name: 'Emergency Savings', balance: n(base.emergency) + sum('emergency_savings'), ratio: '5%', notes: 'Kantong Dana Darurat', color: '#ef4444' },
-    { name: 'Investasi Emas (Gold Bullion)', balance: n(base.emas) + bEmas, ratio: '2.5%', notes: 'Portofolio Logam Mulia / Emas', color: '#f59e0b', isInvestment: true },
-    { name: 'Investasi Saham & Reksadana', balance: n(base.saham) + bSaham, ratio: '2.5%', notes: 'Portofolio Saham & Reksadana Bibit/Jago', color: '#84cc16', isInvestment: true },
+    { name: 'General Savings', balance: n(base.general) + sum('general_savings'), ratio: pctLabel(rules.savings.general_savings), notes: 'Kantong Utama Tabungan', color: '#10b981' },
+    { name: 'Marriage Savings', balance: n(base.marriage) + sum('marriage_savings'), ratio: pctLabel(rules.savings.marriage_savings), notes: 'Kantong Persiapan Pernikahan', color: '#14b8a6' },
+    { name: 'Family Savings', balance: n(base.family) + sum('family_savings'), ratio: pctLabel(rules.savings.family_savings), notes: 'Kantong Tabungan Keluarga', color: '#06b6d4' },
+    { name: 'Social Savings', balance: n(base.social) + sum('social_savings'), ratio: pctLabel(rules.savings.social_savings), notes: 'Kantong Tabungan Sosial', color: '#3b82f6' },
+    { name: 'Emergency Savings', balance: n(base.emergency) + sum('emergency_savings'), ratio: pctLabel(rules.savings.emergency_savings), notes: 'Kantong Dana Darurat', color: '#ef4444' },
+    { name: 'Investasi Emas (Gold Bullion)', balance: n(base.emas) + bEmas, ratio: pctLabel((rules.savings.investments * rules.goldShare) / 100), notes: 'Portofolio Logam Mulia / Emas', color: '#f59e0b', isInvestment: true },
+    { name: 'Investasi Saham & Reksadana', balance: n(base.saham) + bSaham, ratio: pctLabel((rules.savings.investments * (100 - rules.goldShare)) / 100), notes: 'Portofolio Saham & Reksadana Bibit/Jago', color: '#84cc16', isInvestment: true },
   ];
 
   return {

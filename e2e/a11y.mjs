@@ -40,6 +40,9 @@ const SCENES = [
   { name: 'dialog-income', route: '/', act: (p) => click(p, 'button', /Ubah income/) },
   { name: 'dialog-hapus', route: '/', act: (p) => click(p, 'button', /^Hapus transaksi/) },
   { name: 'dialog-lupa', loggedIn: false, route: '/', act: (p) => click(p, 'button', /Lupa password/) },
+  { name: 'dialog-alokasi', route: '/budget', act: (p) => click(p, 'button', /Atur alokasi/) },
+  { name: 'dialog-berulang', route: '/budget', act: (p) => click(p, 'button', /^Tambah$/) },
+  { name: 'dialog-ekspor', route: '/transaksi', act: (p) => click(p, 'button', /^Ekspor$/) },
 ];
 
 const vite = spawn(path.join('node_modules', '.bin', 'vite'), ['--port', String(PORT), '--strictPort'], {

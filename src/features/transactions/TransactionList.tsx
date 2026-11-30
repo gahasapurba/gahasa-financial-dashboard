@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Repeat, Trash2 } from 'lucide-react';
 import { useToast } from '../../app/ToastContext';
 import { localDateString } from '../../lib/dates';
 import type { Transaction } from '../../types/models';
@@ -55,7 +55,7 @@ export default function TransactionList({ transactions, groupByDay = true, pageS
               <div className="gf-tx" key={t.id}>
                 <CategoryIcon category={t.category} />
                 <div style={{ minWidth: 0 }}>
-                  <div className="gf-tx-desc">{t.description}</div>
+                  <div className="gf-tx-desc">{t.description}{t.recurring_id && <span className="gf-recurring" title="Dicatat otomatis (berulang)"><Repeat size={12} aria-hidden="true" /><span className="gf-sr"> (berulang)</span></span>}</div>
                   <div className="gf-tx-meta">
                     {!groupByDay && <>{t.date.split('-').reverse().join('/')} · </>}
                     {time && <>{time} · </>}{t.account || 'Bank Jago'}

@@ -7,6 +7,8 @@ export type TransactionInput = Omit<Tables['transactions']['Insert'], 'id' | 'ye
 export type BudgetRow = Tables['budgeting']['Row'];
 export type Asset = Tables['assets']['Row'];
 export type Category = Tables['categories']['Row'];
+export type RecurringRule = Tables['recurring_transactions']['Row'];
+export type RecurringInput = Omit<Tables['recurring_transactions']['Insert'], 'id' | 'created_at' | 'updated_at' | 'last_generated_month'>;
 
 /** Baris budget yang ditampilkan: baris DB, atau template kosong untuk bulan yang belum punya baris. */
 export type BudgetMonth = Omit<BudgetRow, 'id' | 'created_at' | 'updated_at' | 'total_income'> & {
