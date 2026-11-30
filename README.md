@@ -33,20 +33,22 @@ Aplikasi ini dirancang untuk pemakaian jangka panjang dengan visualisasi alokasi
 - **Aset Non-Likuid (Manual / Editable)**: Saldo premi AXA Mandiri, BPJS Ketenagakerjaan (JHT & JP), Mandiri Healthcare (MHC), Mandiri Dana Pensiun, dan Mandiri MCO.
 - **PIN Protected**: Pengeditan saldo aset non-likuid diproteksi oleh PIN privasi.
 
-### 6. 🔒 Lapisan Keamanan Ganda (Security & Privacy)
-- **Password Screen Lock**: Kunci layar masuk (*Session Lock*) untuk membatasi akses dasbor.
-- **Privacy PIN (Hide / View Mode)**: Menyembunyikan nominal dan memproteksi semua aksi sensitif (*Ubah Income*, *Edit Aset*, *Edit Transaksi*, *Hapus Transaksi*).
-- **Reset Keamanan Mandiri (2-Step OTP)**: Fitur reset Password dan PIN menggunakan kode OTP 8-digit yang dikirimkan langsung ke email recovery.
+### 6. 🔒 Keamanan & Privasi
+- **Login Supabase Auth**: data hanya bisa dibaca/ditulis oleh akun pemilik (Row Level Security di database, bukan sekadar kunci layar).
+- **Privacy PIN (Hide / View Mode)**: menyembunyikan nominal di layar dan meminta PIN sebelum aksi sensitif (*Ubah Income*, *Edit Aset*, *Edit/Hapus Transaksi*).
+- **Pemulihan lewat OTP email**: lupa password atau PIN → kode OTP ke email akun.
+- **Backup harian terenkripsi** (GitHub Actions, AES-256).
 
 ---
 
 ## 🛠️ Tech Stack
 
-- **Frontend**: [React 19](https://react.dev/), [Vite](https://vitejs.dev/)
-- **Icons & UI**: [Lucide React](https://lucide.dev/), Canvas Confetti
-- **Styling**: Modern Glassmorphism CSS, Mobile-first responsive navigation bar (iOS-styled bottom bar & desktop tab navigation)
-- **Database / Backend**: [Supabase](https://supabase.com/) (PostgreSQL, Supabase JS Client)
-- **Deployment**: [Netlify](https://www.netlify.com/)
+- **Frontend**: [React 19](https://react.dev/), [Vite](https://vitejs.dev/), TypeScript, [React Router](https://reactrouter.com/), [TanStack Query](https://tanstack.com/query)
+- **Icons & UI**: [Lucide React](https://lucide.dev/), Recharts, Canvas Confetti
+- **Styling**: Glassmorphism CSS, navigasi bawah ala iOS di ponsel & tab di desktop
+- **Database / Backend**: [Supabase](https://supabase.com/) (PostgreSQL + Auth + RLS)
+- **Pengujian**: Vitest (logika), PGlite (aturan akses database), Puppeteer (UI dengan Supabase tiruan)
+- **Deployment**: [Netlify](https://www.netlify.com/) (auto-deploy dari `main`)
 
 ---
 
@@ -80,24 +82,27 @@ npm run dev
 ```
 Buka browser dan akses `http://localhost:5173`.
 
-### 5. Build untuk Production
+### 5. Build & Pengujian
 ```bash
-npm run build
+npm run build        # tsc + vite build → dist/
+npm test             # Vitest: rumus budget, periode, parser AI Chat, filter/sort
+npm run test:rls     # aturan akses database (Postgres WASM, tanpa menyentuh produksi)
+npm run test:router  # navigasi & URL (sesi + Supabase tiruan)
+npm run test:ui      # layar login
 ```
-Hasil build akan berada di direktori `dist/`.
 
 ---
 
 ## 🗄️ Struktur Database (Supabase)
 
-Proyek ini menggunakan tabel-tabel utama berikut:
-- `transactions`: Menyimpan riwayat catatan pengeluaran, akun bank, kategori, tanggal, dan nominal.
-- `budgeting`: Menyimpan alokasi target per bulan, gaji pokok, bonus, dan alokasi tabungan.
-- `assets`: Menyimpan daftar aset keuangan likuid dan non-likuid.
-- `categories`: Master data kategori pengeluaran dan limit persentase.
-- `settings`: Konfigurasi keamanan (`auth_password_hash`, `privacy_pin_hash`, `recovery_email`).
+- `transactions` — catatan pengeluaran (tanggal, deskripsi, kategori, rekening, nominal).
+- `budgeting` — income & alokasi per bulan (gaji, bonus, keterangan, tabungan, limit belanja).
+- `assets` — aset likuid & non-likuid.
+- `categories` — master kategori pengeluaran.
+- `settings` — hash PIN privasi dan `finance_profile` (angka statis seperti saldo awal & target).
+- `app_owners` — akun pemilik yang diizinkan RLS.
 
-Skema DDL SQL lengkap tersedia pada file [`supabase_schema.sql`](supabase_schema.sql) dan seed data dasar di [`seed_data.sql`](seed_data.sql).
+Setup baru: jalankan [`supabase_schema.sql`](supabase_schema.sql), lalu semua file di [`supabase/migrations/`](supabase/migrations) sesuai urutan nama. Repo ini publik, jadi **tidak ada data keuangan** di dalamnya.
 
 ---
 
@@ -105,32 +110,21 @@ Skema DDL SQL lengkap tersedia pada file [`supabase_schema.sql`](supabase_schema
 
 ```text
 gahasa-finance/
-├── public/                 # Static assets & icons
-├── src/
-│   ├── assets/             # Brand logos & media
-│   ├── components/         # Komponen UI utama
-│   │   ├── AddTransactionModal.jsx
-│   │   ├── AnalyticsRecapView.jsx
-│   │   ├── AssetsView.jsx
-│   │   ├── AuthLockModal.jsx
-│   │   ├── BudgetView.jsx
-│   │   ├── GeminiChatSyncModal.jsx
-│   │   ├── PrivacyPinModal.jsx
-│   │   ├── ResetSecurityModal.jsx
-│   │   ├── SummaryCards.jsx
-│   │   ├── SupabaseModal.jsx
-│   │   └── TransactionsView.jsx
-│   ├── lib/
-│   │   ├── dataStore.js       # Logika perhitungan & data helper
-│   │   ├── securityService.js # Enkripsi SHA-256, OTP, & verifikasi auth
-│   │   └── supabaseClient.js  # Supabase client initializer
-│   ├── App.jsx             # Root application & tab routing
-│   ├── index.css           # Global theme & glassmorphism styling
-│   └── main.jsx
-├── netlify.toml            # Konfigurasi deployment Netlify
-├── supabase_schema.sql     # Skema tabel database Supabase
-├── seed_data.sql           # Data inisialisasi awal
-└── README.md
+├── .github/workflows/      # Backup harian terenkripsi
+├── docs/HANDOFF.md         # Status pengembangan & catatan serah-terima
+├── e2e/                    # Uji UI dengan Supabase tiruan (data sintetis)
+├── scripts/                # Backup database, uji layar login
+├── supabase/               # Migrasi & uji RLS
+└── src/
+    ├── app/                # Context (Auth, Privacy, Toast), useFinanceView, ErrorBoundary
+    ├── pages/              # Halaman per rute
+    ├── components/
+    │   ├── layout/         # Header & navigasi
+    │   ├── ai-chat/        # Modal AI Quick Chat (hook + bagian)
+    │   ├── transactions/   # Spending Tracker (hook + bagian)
+    │   └── *.jsx|tsx       # Budget, Aset, Diagram, modal keamanan, dll.
+    ├── lib/                # dataStore, queries, budget, period, chatParser, transactionFilters, dates
+    └── types/              # Tipe tabel Supabase & model
 ```
 
 ---

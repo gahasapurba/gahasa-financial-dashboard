@@ -12,7 +12,8 @@
     "test:ui": "node scripts/ui/ui-smoke.mjs",
     "test:snapshot": "node e2e/snapshot.mjs",
     "typecheck": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:router": "node e2e/router.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",

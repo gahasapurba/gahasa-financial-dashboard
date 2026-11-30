@@ -7,6 +7,7 @@ import App from './App';
 import { createQueryClient } from './lib/queries';
 import { ToastProvider } from './app/ToastContext';
 import { PrivacyProvider } from './app/PrivacyContext';
+import ErrorBoundary from './app/ErrorBoundary';
 
 const queryClient = createQueryClient();
 const root = document.getElementById('root');
@@ -14,14 +15,16 @@ if (!root) throw new Error('Elemen #root tidak ditemukan');
 
 createRoot(root).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <ToastProvider>
-          <PrivacyProvider>
-            <App />
-          </PrivacyProvider>
-        </ToastProvider>
-      </BrowserRouter>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <ToastProvider>
+            <PrivacyProvider>
+              <App />
+            </PrivacyProvider>
+          </ToastProvider>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </ErrorBoundary>
   </StrictMode>,
 );
