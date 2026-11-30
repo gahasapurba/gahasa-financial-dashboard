@@ -113,7 +113,7 @@ Lain-lain: toast dibersihkan saat aplikasi dikunci (bisa memuat nama transaksi).
 
 - Rilis GitHub **v2.0.0** dan **v2.0.1** (audit kolom) dibuat 1 Des 2026.
 - Netlify dibereskan 1 Des: 68 deploy lama (Okt–27 Nov, masih memuat data seed) dihapus via API — permalink kini 404; 9 deploy bersih (sejak `a9d02d8`) disimpan untuk rollback; lencana dimatikan. Retensi deploy Netlify 90 hari.
-- Pemilik: ajukan penghapusan commit lama ke GitHub Support (masih bisa dibuka lewat SHA per 1 Des — daftar SHA di bawah).
+- Permintaan penghapusan commit lama sudah diajukan pemilik ke GitHub Support (1 Des 2026); menunggu diproses. Cek: `gh api repos/gahasapurba/gahasa-financial-dashboard/commits/65e8f08` harus 404 bila sudah dihapus.
 - **Netlify**: kuota akun sempat habis (28 Nov, semua situs 503) lalu pulih; build Fase 1 dideploy ulang lewat commit kosong `a9d02d8`. Hemat deploy: gabungkan perubahan dalam satu push, commit khusus dokumen pakai `[skip netlify]`, dan setelah push cek **hash bundle** (bukan hanya HTTP 200).
 - Pemilik sudah login lewat OTP (28 Nov) dan memilih tetap memakai password & PIN lama — keputusan pemilik, jangan diangkat lagi.
 - Riwayat Git sudah ditulis ulang (28 Nov, `git filter-repo`, force push): `seed_data.sql`/`seedData.json` dibuang dari semua commit; password, PIN, hash, email, dan angka tabungan disensor. Cadangan sebelum rewrite: `../_catatan-pribadi/gahasa-finance/repo-before-history-rewrite-2026-11-28.bundle`. **Commit lama masih bisa dibuka di GitHub lewat SHA** (mis. `65e8f08`) sampai GitHub Support menghapusnya: ajukan lewat https://support.github.com/request (kategori "Remove sensitive data", sebutkan repo & SHA `65e8f08b35b7d0d2b144c42f4de3f7c90d90d1d1`, `67059905`, `d8911dc8`, `47f7090d`, `7e30a8e`).
