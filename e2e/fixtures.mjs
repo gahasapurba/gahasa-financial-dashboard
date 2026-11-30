@@ -31,8 +31,8 @@ function uuid(prefix, n) {
 }
 
 export function buildFixtures() {
-  const categories = CATEGORIES.map(([name, type, percentage, color, icon], i) => ({
-    id: uuid('cat', i), name, type, percentage: String(percentage.toFixed(2)), color, icon, created_at: '2026-10-27T12:00:00+00:00',
+  const categories = CATEGORIES.map(([name, type, _percentage, color, icon], i) => ({
+    id: uuid('cat', i), name, type, color, icon, created_at: '2026-10-27T12:00:00+00:00',
   }));
 
   // 2026-01-01 s.d. 2026-11-20 (= FIXED_NOW): ±2 transaksi per hari, nominal deterministik.
@@ -89,8 +89,8 @@ export function buildFixtures() {
     ['Non-Liquid', 'Saldo Mandiri Healthcare (MHC)', 'Mandiri Healthcare (MHC)', 1000000],
     ['Non-Liquid', 'Saldo Mandiri MCO', 'Mandiri MCO', 750000],
     ['Non-Liquid', 'Saldo Premi AXA Mandiri', 'AXA Mandiri', 3000000],
-  ].map(([category, name, account_name, balance], i) => ({
-    id: uuid('asset', i), category, name, account_name, balance: String(balance) + '.00', notes: null, last_updated: '2026-10-27T12:00:00+00:00',
+  ].map(([category, name, _account, balance], i) => ({
+    id: uuid('asset', i), category, name, balance: String(balance) + '.00', notes: null, last_updated: '2026-10-27T12:00:00+00:00',
   }));
 
   const settings = [

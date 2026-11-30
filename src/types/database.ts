@@ -31,7 +31,6 @@ export type Database = {
       }
       assets: {
         Row: {
-          account_name: string | null
           balance: number
           category: string
           id: string
@@ -40,7 +39,6 @@ export type Database = {
           notes: string | null
         }
         Insert: {
-          account_name?: string | null
           balance?: number
           category: string
           id?: string
@@ -49,7 +47,6 @@ export type Database = {
           notes?: string | null
         }
         Update: {
-          account_name?: string | null
           balance?: number
           category?: string
           id?: string
@@ -135,7 +132,6 @@ export type Database = {
           icon: string | null
           id: string
           name: string
-          percentage: number | null
           type: string
         }
         Insert: {
@@ -144,7 +140,6 @@ export type Database = {
           icon?: string | null
           id?: string
           name: string
-          percentage?: number | null
           type: string
         }
         Update: {
@@ -153,7 +148,6 @@ export type Database = {
           icon?: string | null
           id?: string
           name?: string
-          percentage?: number | null
           type?: string
         }
         Relationships: []

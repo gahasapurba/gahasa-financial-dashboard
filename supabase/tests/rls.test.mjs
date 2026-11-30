@@ -68,6 +68,8 @@ ok('row counts unchanged (selain settings lama)', same, JSON.stringify(before));
 const keys = (await db.query('SELECT key FROM public.settings ORDER BY key')).rows.map(r => r.key);
 ok('settings lama (hash password, email pemulihan) dibersihkan; PIN tetap', JSON.stringify(keys) === '["privacy_pin_hash"]', JSON.stringify(keys));
 const fn = (await db.query("SELECT proconfig FROM pg_proc WHERE proname = 'update_updated_at_column'")).rows[0];
+const legacyCols = Number((await db.query("SELECT count(*) n FROM information_schema.columns WHERE table_schema='public' AND ((table_name='categories' AND column_name='percentage') OR (table_name='assets' AND column_name='account_name'))")).rows[0].n);
+ok('kolom warisan (categories.percentage, assets.account_name) dihapus', legacyCols === 0, `sisa=${legacyCols}`);
 ok('update_updated_at_column: search_path dikunci', JSON.stringify(fn.proconfig || []).includes('search_path'), JSON.stringify(fn.proconfig));
 
 const legacy = Number((await db.query(`SELECT count(*) n FROM pg_policies WHERE policyname ILIKE 'Allow public%'`)).rows[0].n);
