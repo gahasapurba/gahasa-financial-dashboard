@@ -87,7 +87,6 @@ export function emptyBudgetMonth(year: number, month: number): BudgetMonth {
   return {
     year,
     month,
-    month_name: MONTH_NAMES[month - 1],
     monthly_salary: 0,
     bonus_allowance: 0,
     notes: null,
@@ -122,10 +121,10 @@ export async function updateMonthlyBudget(year: number, month: number, budgetUpd
   if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
     throw new Error(`Periode budget tidak valid (tahun=${year}, bulan=${month}).`);
   }
-  const { id: _id, total_income: _t, created_at: _c, updated_at: _u, ...fields } = budgetUpdate as BudgetUpdate & Partial<BudgetRow>;
+  const { id: _id, created_at: _c, updated_at: _u, ...fields } = budgetUpdate as BudgetUpdate & Partial<BudgetRow>;
   const { data, error } = await supabase
     .from('budgeting')
-    .upsert({ ...fields, year, month, month_name: MONTH_NAMES[month - 1] }, { onConflict: 'year,month' })
+    .upsert({ ...fields, year, month }, { onConflict: 'year,month' })
     .select()
     .single();
   if (error) fail('menyimpan budget ke database', error);

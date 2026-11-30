@@ -70,6 +70,12 @@ ok('settings lama (hash password, email pemulihan) dibersihkan; PIN tetap', JSON
 const fn = (await db.query("SELECT proconfig FROM pg_proc WHERE proname = 'update_updated_at_column'")).rows[0];
 const legacyCols = Number((await db.query("SELECT count(*) n FROM information_schema.columns WHERE table_schema='public' AND ((table_name='categories' AND column_name='percentage') OR (table_name='assets' AND column_name='account_name'))")).rows[0].n);
 ok('kolom warisan (categories.percentage, assets.account_name) dihapus', legacyCols === 0, `sisa=${legacyCols}`);
+const DROPPED = [['categories', 'color'], ['categories', 'icon'], ['budgeting', 'month_name'], ['budgeting', 'total_income'], ['transactions', 'is_completed'], ['transactions', 'notes'], ['recurring_transactions', 'notes']];
+const leftover = [];
+for (const [t, c] of DROPPED) if (Number((await db.query('SELECT count(*) n FROM information_schema.columns WHERE table_schema=$1 AND table_name=$2 AND column_name=$3', ['public', t, c])).rows[0].n)) leftover.push(`${t}.${c}`);
+ok('kolom tak terpakai hasil audit dihapus (7 kolom)', leftover.length === 0, leftover.join(','));
+const keptNotes = Number((await db.query("SELECT count(*) n FROM information_schema.columns WHERE table_schema='public' AND column_name='notes' AND table_name IN ('budgeting','assets')")).rows[0].n);
+ok('notes budget & aset (dipakai) tetap ada', keptNotes === 2);
 ok('update_updated_at_column: search_path dikunci', JSON.stringify(fn.proconfig || []).includes('search_path'), JSON.stringify(fn.proconfig));
 
 const legacy = Number((await db.query(`SELECT count(*) n FROM pg_policies WHERE policyname ILIKE 'Allow public%'`)).rows[0].n);
@@ -98,7 +104,7 @@ await asRole('authenticated', STRANGER, async () => {
     const n = (await db.query(`SELECT count(*) n FROM public.${t}`)).rows[0].n;
     ok(`stranger sees 0 rows in ${t}`, Number(n) === 0, `n=${n}`);
   }
-  await expectErr('stranger cannot insert budgeting', "INSERT INTO public.budgeting (year, month, month_name) VALUES (2027, 1, 'January')", /row-level security/);
+  await expectErr('stranger cannot insert budgeting', "INSERT INTO public.budgeting (year, month) VALUES (2027, 1)", /row-level security/);
   await db.exec("UPDATE public.budgeting SET monthly_salary = 0");
   await db.exec("DELETE FROM public.transactions");
   await expectErr('stranger cannot add self to app_owners', `INSERT INTO public.app_owners (user_id) VALUES ('${STRANGER}')`, /permission denied/);
@@ -114,7 +120,7 @@ await asRole('authenticated', OWNER, async () => {
     const n = Number((await db.query(`SELECT count(*) n FROM public.${t}`)).rows[0].n);
     ok(`owner reads ${t}`, n === (t === 'settings' ? 1 : before[t]), `n=${n}`);
   }
-  await db.exec(`INSERT INTO public.budgeting (year, month, month_name, monthly_salary, notes) VALUES (2026, 12, 'December', 2000, 'THR')
+  await db.exec(`INSERT INTO public.budgeting (year, month, monthly_salary, notes) VALUES (2026, 12, 2000, 'THR')
                  ON CONFLICT (year, month) DO UPDATE SET monthly_salary = EXCLUDED.monthly_salary, notes = EXCLUDED.notes`);
   const b = (await db.query('SELECT monthly_salary, notes FROM public.budgeting WHERE month = 12')).rows[0];
   ok('owner upserts budgeting incl. notes', Number(b.monthly_salary) === 2000 && b.notes === 'THR', JSON.stringify(b));

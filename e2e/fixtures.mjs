@@ -32,7 +32,7 @@ function uuid(prefix, n) {
 
 export function buildFixtures() {
   const categories = CATEGORIES.map(([name, type, _percentage, color, icon], i) => ({
-    id: uuid('cat', i), name, type, color, icon, created_at: '2026-10-27T12:00:00+00:00',
+    id: uuid('cat', i), name, type, created_at: '2026-10-27T12:00:00+00:00',
   }));
 
   // 2026-01-01 s.d. 2026-11-20 (= FIXED_NOW): ±2 transaksi per hari, nominal deterministik.
@@ -51,8 +51,6 @@ export function buildFixtures() {
         category: EXPENSE_CATS[n % EXPENSE_CATS.length],
         amount: String(((n * 7919) % 250 + 5) * 1000) + '.00',
         account: ACCOUNTS[n % 7 === 0 ? 2 : n % 2],
-        is_completed: true,
-        notes: null,
         recurring_id: null,
         recurring_period: null,
         year: d.getUTCFullYear(),
@@ -65,14 +63,14 @@ export function buildFixtures() {
   transactions.sort((a, b) => (b.date.localeCompare(a.date)) || b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id));
 
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  const budgeting = MONTHS.map((month_name, i) => {
+  const budgeting = MONTHS.map((_name, i) => {
     const salary = i < 11 ? 10000000 : 0;
     const bonus = i === 2 ? 5000000 : i === 10 ? 250000 : 0;
     const inc = salary + bonus;
     const r = (p) => String(Math.round(inc * p)) + '.00';
     return {
-      id: uuid('bud', i), year: 2026, month: i + 1, month_name,
-      monthly_salary: String(salary) + '.00', bonus_allowance: String(bonus) + '.00', total_income: String(inc) + '.00',
+      id: uuid('bud', i), year: 2026, month: i + 1,
+      monthly_salary: String(salary) + '.00', bonus_allowance: String(bonus) + '.00',
       notes: i === 2 ? 'Bonus uji Q1' : null,
       general_savings: r(0.10), marriage_savings: r(0.05), family_savings: r(0.05), social_savings: r(0.05),
       emergency_savings: r(0.05), investments: r(0.05), housing_budget: r(0.21), subscriptions_budget: r(0.11),

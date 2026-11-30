@@ -76,7 +76,7 @@ export default function TransactionFormDialog({ open, onClose, initialData, cate
       created_at = new Date().toISOString();
     }
     const payload: TransactionInput = {
-      date, description: description.trim(), category, amount: Number(amount), account, is_completed: true,
+      date, description: description.trim(), category, amount: Number(amount), account,
       ...(created_at ? { created_at } : {}),
     };
 

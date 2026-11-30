@@ -154,7 +154,7 @@ export async function installMock(page, { loggedIn = false, store = buildFixture
           const period = mStr.slice(0, 7);
           if (!store.transactions.some(t => t.recurring_id === r.id && t.recurring_period === period)) {
             store.transactions.unshift({ id: newId(), date: due, description: r.description, category: r.category, amount: r.amount, account: r.account,
-              is_completed: true, notes: 'Berulang otomatis', recurring_id: r.id, recurring_period: period, year: y, month: mo,
+              recurring_id: r.id, recurring_period: period, year: y, month: mo,
               created_at: `${due}T12:00:00+07:00`, updated_at: `${due}T12:00:00+07:00` });
             inserted++;
           }

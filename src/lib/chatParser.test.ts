@@ -27,7 +27,10 @@ describe('parser AI Quick Chat', () => {
     corpus.forEach((text, i) => {
       const out = run(text);
       items += out.length;
-      const h = createHash('sha256').update(JSON.stringify(out)).digest('hex').slice(0, 16);
+      // Parser lama menyertakan is_completed: true (kolom dihapus 1 Des 2026, migrasi
+      // 20261201030000). Sisipkan kembali di posisi semula agar hash tetap sebanding.
+      const legacyShape = out.map(({ created_at, ...rest }) => ({ ...rest, is_completed: true, created_at }));
+      const h = createHash('sha256').update(JSON.stringify(legacyShape)).digest('hex').slice(0, 16);
       if (h !== legacy.hashes[i]) mismatches.push(`${JSON.stringify(text)} → ${JSON.stringify(out)}`);
     });
     expect(mismatches.slice(0, 5)).toEqual([]);

@@ -21,7 +21,6 @@ export interface ParsedExpense {
   amount: number;
   category: string;
   account: string;
-  is_completed: true;
   created_at: string;
 }
 
@@ -155,7 +154,6 @@ export function parseNaturalLanguageExpenses(
       amount,
       category,
       account,
-      is_completed: true,
       created_at,
     });
   }

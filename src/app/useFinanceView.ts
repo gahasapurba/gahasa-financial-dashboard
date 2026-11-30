@@ -38,8 +38,8 @@ export function useFinanceView(period: Period, enabled: boolean) {
   // Jangan jatuh ke Januari: bulan tanpa baris memakai baris kosong bulan terpilih.
   const currentBudget: Partial<BudgetMonth> & { year: number; month: number } = useMemo(
     () => budgetingList.find(b => b.month === period.month)
-      || { year: period.year, month: period.month, month_name: currentMonthName },
-    [budgetingList, period.month, period.year, currentMonthName],
+      || { year: period.year, month: period.month },
+    [budgetingList, period.month, period.year, ],
   );
 
   const monthTx = useMemo(() => transactionsInPeriod(transactions, period.year, period.month), [transactions, period.year, period.month]);

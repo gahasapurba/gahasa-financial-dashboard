@@ -11,15 +11,14 @@ export type RecurringRule = Tables['recurring_transactions']['Row'];
 export type RecurringInput = Omit<Tables['recurring_transactions']['Insert'], 'id' | 'created_at' | 'updated_at' | 'last_generated_month'>;
 
 /** Baris budget yang ditampilkan: baris DB, atau template kosong untuk bulan yang belum punya baris. */
-export type BudgetMonth = Omit<BudgetRow, 'id' | 'created_at' | 'updated_at' | 'total_income'> & {
+export type BudgetMonth = Omit<BudgetRow, 'id' | 'created_at' | 'updated_at'> & {
   id?: string;
   created_at?: string | null;
   updated_at?: string | null;
-  total_income?: number | null;
 };
 
 /** Field budget yang boleh diubah dari form "Ubah Income". */
-export type BudgetUpdate = Partial<Omit<BudgetRow, 'id' | 'year' | 'month' | 'month_name' | 'total_income' | 'created_at' | 'updated_at'>>;
+export type BudgetUpdate = Partial<Omit<BudgetRow, 'id' | 'year' | 'month' | 'created_at' | 'updated_at'>>;
 
 /** settings.finance_profile — angka statis yang dulu ditulis langsung di kode. */
 export interface FinanceProfile {

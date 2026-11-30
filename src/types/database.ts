@@ -69,13 +69,11 @@ export type Database = {
           investments: number | null
           marriage_savings: number | null
           month: number
-          month_name: string
           monthly_salary: number | null
           notes: string | null
           shopping_budget: number | null
           social_savings: number | null
           subscriptions_budget: number | null
-          total_income: number | null
           updated_at: string | null
           year: number
         }
@@ -91,13 +89,11 @@ export type Database = {
           investments?: number | null
           marriage_savings?: number | null
           month: number
-          month_name: string
           monthly_salary?: number | null
           notes?: string | null
           shopping_budget?: number | null
           social_savings?: number | null
           subscriptions_budget?: number | null
-          total_income?: number | null
           updated_at?: string | null
           year: number
         }
@@ -113,13 +109,11 @@ export type Database = {
           investments?: number | null
           marriage_savings?: number | null
           month?: number
-          month_name?: string
           monthly_salary?: number | null
           notes?: string | null
           shopping_budget?: number | null
           social_savings?: number | null
           subscriptions_budget?: number | null
-          total_income?: number | null
           updated_at?: string | null
           year?: number
         }
@@ -127,25 +121,19 @@ export type Database = {
       }
       categories: {
         Row: {
-          color: string | null
           created_at: string | null
-          icon: string | null
           id: string
           name: string
           type: string
         }
         Insert: {
-          color?: string | null
           created_at?: string | null
-          icon?: string | null
           id?: string
           name: string
           type: string
         }
         Update: {
-          color?: string | null
           created_at?: string | null
-          icon?: string | null
           id?: string
           name?: string
           type?: string
@@ -164,7 +152,6 @@ export type Database = {
           id: string
           is_active: boolean
           last_generated_month: string | null
-          notes: string | null
           start_month: string
           updated_at: string
         }
@@ -179,7 +166,6 @@ export type Database = {
           id?: string
           is_active?: boolean
           last_generated_month?: string | null
-          notes?: string | null
           start_month: string
           updated_at?: string
         }
@@ -194,7 +180,6 @@ export type Database = {
           id?: string
           is_active?: boolean
           last_generated_month?: string | null
-          notes?: string | null
           start_month?: string
           updated_at?: string
         }
@@ -227,9 +212,7 @@ export type Database = {
           date: string
           description: string
           id: string
-          is_completed: boolean | null
           month: number | null
-          notes: string | null
           recurring_id: string | null
           recurring_period: string | null
           updated_at: string | null
@@ -243,9 +226,7 @@ export type Database = {
           date: string
           description: string
           id?: string
-          is_completed?: boolean | null
           month?: number | null
-          notes?: string | null
           recurring_id?: string | null
           recurring_period?: string | null
           updated_at?: string | null
@@ -259,9 +240,7 @@ export type Database = {
           date?: string
           description?: string
           id?: string
-          is_completed?: boolean | null
           month?: number | null
-          notes?: string | null
           recurring_id?: string | null
           recurring_period?: string | null
           updated_at?: string | null
