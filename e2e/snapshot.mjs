@@ -132,6 +132,17 @@ try {
   await typeInto(page, 'input[placeholder="Cari transaksi..."]', 'Kopi uji #1');
   await snap(page, '08-transaksi-cari');
   await typeInto(page, 'input[placeholder="Cari transaksi..."]', '');
+  await clickText(page, 'button', /Multi-Filter/);
+  await snap(page, '08b-filter-panel');
+  await clickText(page, 'button', /^\s*Shopping\s*$/);
+  await snap(page, '08c-filter-kategori');
+  await clickText(page, 'button', /Reset Semua Filter/);
+  await clickText(page, 'th', /Nominal/i);
+  await snap(page, '08d-sort-nominal');
+  await clickText(page, 'button', /Berikutnya/);
+  await snap(page, '08e-halaman-2');
+  await clickText(page, 'th', /Tanggal/i);
+  await clickText(page, 'th', /Tanggal/i);
   await clickText(page, 'a, button', /Budgeting & Tabungan/);
   await snap(page, '09-budget');
   await clickText(page, 'button', /Ubah Income/);
