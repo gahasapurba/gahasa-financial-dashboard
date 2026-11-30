@@ -87,11 +87,19 @@ Pemilik meminta semua usulan dikerjakan. Gambar 4 matriks: `docs/design/fase4/`.
 
 Lain-lain: toast dibersihkan saat aplikasi dikunci (bisa memuat nama transaksi). Baseline produksi 1 Des: budgeting 12, transactions 1416, assets 13, categories 10, settings 4, app_owners 1, recurring_transactions 0.
 
-## 9. Terbuka / berikutnya
+## 9. Fase 5 — Uji Master Checklist — selesai (1 Des 2026)
 
-- **Fase 5 — Uji Master Checklist** (seperti Bapekkris/CNT): 4 matriks, uji visual, hasil di Google Sheet, data uji produksi dibersihkan.
-- Uji manual di HP pemilik: pasang ke layar utama (iPhone: Safari → Bagikan → Tambahkan ke Layar Utama), tambah 1 pengeluaran berulang sungguhan.
+- Runner: `node e2e/checklist/run.mjs` (101 kasus, area A–L + cek produksi baca-saja P01–P08 + 6 kasus manual X01–X06), 4 matriks (Web 1366×900, HP 440×763 @3×), uji visual otomatis tiap kasus, memakai Supabase tiruan. Hasil: `hasil.json`/`hasil.csv` + screenshot kegagalan (folder keluaran di luar repo).
+- Hasil siklus 3: semua kasus aplikasi PASS di 4 matriks, 0 masalah visual. Satu-satunya FAIL: P08 (Dependabot alerts belum aktif, perlu izin pemilik). Data produksi tidak disentuh (jumlah baris sama sebelum/sesudah).
+- Bug nyata yang ditemukan & diperbaiki: E07 "Hapus semua" di AI Chat tidak mengosongkan teks; G13 chip "Dijeda" tersembunyi di HP; D04 nominal terdorong keluar kotak di HP.
+- Hasil di Google Sheet milik pemilik: "Master Test Checklist — Gahasa Finance" (tab Ringkasan berformula + Hasil Uji).
+- Workflow backup diperbarui (cron 02:17 WIB, ikut jalan saat migrasi di-push, actions v6, permission minimal, keepalive jadwal).
 
+## 10. Terbuka / berikutnya
+
+- **Fase 6 — Rilis**.
+- Aktifkan Dependabot alerts + security updates (P08) setelah pemilik setuju, lalu ulangi P08.
+- Uji manual pemilik X01–X06: login asli, email OTP Lupa password/PIN, pasang PWA ke layar utama, tambah 1 pengeluaran berulang sungguhan, dst.
 - **Netlify**: kuota akun sempat habis (28 Nov, semua situs 503) lalu pulih; build Fase 1 dideploy ulang lewat commit kosong `a9d02d8`. Hemat deploy: gabungkan perubahan dalam satu push, commit khusus dokumen pakai `[skip netlify]`, dan setelah push cek **hash bundle** (bukan hanya HTTP 200).
 - Pemilik sudah login lewat OTP (28 Nov) dan memilih tetap memakai password & PIN lama — keputusan pemilik, jangan diangkat lagi.
 - Riwayat Git sudah ditulis ulang (28 Nov, `git filter-repo`, force push): `seed_data.sql`/`seedData.json` dibuang dari semua commit; password, PIN, hash, email, dan angka tabungan disensor. Cadangan sebelum rewrite: `../_catatan-pribadi/gahasa-finance/repo-before-history-rewrite-2026-11-28.bundle`. **Commit lama masih bisa dibuka di GitHub lewat SHA** (mis. `65e8f08`) sampai GitHub Support menghapusnya: ajukan lewat https://support.github.com/request (kategori "Remove sensitive data", sebutkan repo & SHA `65e8f08b35b7d0d2b144c42f4de3f7c90d90d1d1`, `67059905`, `d8911dc8`, `47f7090d`, `7e30a8e`).

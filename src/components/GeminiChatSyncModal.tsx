@@ -87,7 +87,7 @@ function AiChatDialog(props: AiChatProps) {
             <section aria-labelledby="parsed-title">
               <div className="gf-day" style={{ paddingTop: 4 }}>
                 <span id="parsed-title">Terbaca {c.parsedItems.length} item <span className="gf-day-total">· <Money value={c.totalAmount} /></span></span>
-                <button type="button" className="gf-btn gf-btn--ghost gf-btn--sm" onClick={() => c.setParsedItems([])}>Hapus semua</button>
+                <button type="button" className="gf-btn gf-btn--ghost gf-btn--sm" onClick={c.clearAll}>Hapus semua</button>
               </div>
               <ul style={{ listStyle: 'none', display: 'grid', gap: 10 }}>
                 {c.parsedItems.map((it, idx) => (

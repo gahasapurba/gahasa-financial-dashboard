@@ -2,25 +2,43 @@ name: Backup Database Supabase (Terenkripsi)
 
 on:
   schedule:
-    # Setiap hari 02:00 WIB (19:00 UTC)
-    - cron: '0 19 * * *'
+    # Setiap hari 02:17 WIB (19:17 UTC). Menit ganjil: jadwal tepat di pergantian jam
+    # sering diantrekan GitHub berjam-jam.
+    - cron: '17 19 * * *'
+  # Ikut berjalan saat skema/migrasi berubah (cadangan segera setelah perubahan struktur).
+  push:
+    branches: [main]
+    paths:
+      - 'supabase_schema.sql'
+      - 'supabase/migrations/**'
   workflow_dispatch:
+
+# Token Actions seminimal mungkin; actions:write hanya untuk langkah keepalive.
+permissions:
+  contents: read
 
 jobs:
   backup:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Label
         id: meta
         run: |
           echo "TIMESTAMP=$(date +'%Y-%m-%d_%H%M%S')" >> "$GITHUB_OUTPUT"
-          if [ "${{ github.event_name }}" = "schedule" ]; then echo "TAG=SYSTEM" >> "$GITHUB_OUTPUT"; else echo "TAG=MANUAL" >> "$GITHUB_OUTPUT"; fi
+          case "${{ github.event_name }}" in
+            schedule) echo "TAG=SYSTEM" >> "$GITHUB_OUTPUT" ;;
+            push) echo "TAG=MIGRATION" >> "$GITHUB_OUTPUT" ;;
+            *) echo "TAG=MANUAL" >> "$GITHUB_OUTPUT" ;;
+          esac
 
       - name: Backup database
         env:
@@ -48,9 +66,17 @@ jobs:
           rm -rf backups
           ls -lh encrypted
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: gahasa-finance-backup-${{ steps.meta.outputs.TAG }}-${{ steps.meta.outputs.TIMESTAMP }}-database
           path: encrypted/*.enc
           if-no-files-found: error
           retention-days: 30
+
+      # GitHub mematikan workflow terjadwal setelah 60 hari repo tanpa aktivitas.
+      # Mengaktifkan ulang workflow ini setiap kali berjalan mereset hitungan itu.
+      - name: Keepalive jadwal backup
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/daily-backup.yml/enable"

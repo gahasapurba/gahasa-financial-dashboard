@@ -61,7 +61,7 @@ export default function RecurringCard({ rules, categories, requirePin }: { rules
             <li key={r.id} className="gf-tx" style={{ opacity: r.is_active ? 1 : 0.6 }}>
               <CategoryIcon category={r.category} />
               <div style={{ minWidth: 0 }}>
-                <div className="gf-tx-desc">{r.description} {!r.is_active && <Chip>Dijeda</Chip>}</div>
+                <div className="gf-tx-desc">{r.description} {!r.is_active && <Chip tone="warn" className="gf-chip--keep">Dijeda</Chip>}</div>
                 <div className="gf-tx-meta">
                   Tiap tgl {r.day_of_month} · {r.account} · mulai {monthLabel(r.start_month)}{r.end_month ? ` s.d. ${monthLabel(r.end_month)}` : ''}
                   {r.last_generated_month ? ` · terakhir ${monthLabel(r.last_generated_month)}` : ''}

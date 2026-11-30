@@ -264,7 +264,8 @@ main.gf-main { padding: 28px 0 64px; min-height: calc(100vh - 140px); }
   .gf-card { padding: 18px; }
   .gf-tx { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: start; }
   .gf-tx-icon { width: 36px; height: 36px; }
-  .gf-tx .gf-chip { display: none; }
+  .gf-tx .gf-chip:not(.gf-chip--keep) { display: none; }
+  .gf-tx > span:empty { display: none; } /* pengisi kolom chip di layar lebar */
   .gf-tx-right { flex-direction: column; align-items: flex-end; gap: 2px; }
   .gf-tx-actions { gap: 0; margin-right: -6px; }
   .gf-tx-actions .gf-btn { border-color: transparent; background: transparent; }

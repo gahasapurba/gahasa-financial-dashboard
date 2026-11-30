@@ -95,6 +95,8 @@ export function useAiChat({ onClose, onBatchAdd, categories = [], transactions =
   };
 
   const handleRemoveItem = (index: number) => setParsedItems(prev => prev.filter((_, i) => i !== index));
+  /** Kosongkan teks & hasil baca sekaligus (dulu teks tertinggal sehingga muncul pesan "belum terbaca"). */
+  const clearAll = () => { setInputText(''); setParsedItems([]); };
 
   const handleCopyPrompt = () => {
     navigator.clipboard.writeText(geminiPromptTemplate);
@@ -173,7 +175,7 @@ export function useAiChat({ onClose, onBatchAdd, categories = [], transactions =
   }
 
   return {
-    categories, transactions, todayStr, onClose, setParsedItems,
+    categories, transactions, todayStr, onClose, setParsedItems, clearAll,
     selectedDate, setSelectedDate, defaultTime, inputText, parsedItems, activeSubTab, setActiveSubTab,
     copiedPrompt, isSubmitting, submittedBatch, geminiPromptTemplate,
     handleTextChange, handleDateChange, handleDefaultTimeChange, handleUpdateItemField, handleRemoveItem,

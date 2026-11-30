@@ -80,6 +80,8 @@ function newId() {
 export async function installMock(page, { loggedIn = false, store = buildFixtures(), clock = true } = {}) {
   const writes = [];
   const blocked = [];
+  /** Tabel yang dipaksa gagal (uji tampilan error). */
+  const failTables = new Set();
 
   if (clock) {
     await page.evaluateOnNewDocument((fixedIso) => {
@@ -174,6 +176,7 @@ export async function installMock(page, { loggedIn = false, store = buildFixture
     if (!auth.includes(fakeSession().access_token.split('.')[1])) {
       return json(401, { code: '42501', message: `permission denied for table ${table}` });
     }
+    if (failTables.has(table)) return json(500, { code: 'XX000', message: `uji: ${table} gagal dimuat` });
     const rows = store[table];
     if (!rows) return json(404, { code: '42P01', message: `relation "public.${table}" does not exist` });
 
@@ -240,5 +243,5 @@ export async function installMock(page, { loggedIn = false, store = buildFixture
     return json(405, { message: 'mock: method not allowed' });
   });
 
-  return { store, writes, blocked };
+  return { store, writes, blocked, failTables };
 }
