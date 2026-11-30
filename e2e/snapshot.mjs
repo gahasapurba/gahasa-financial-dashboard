@@ -122,14 +122,14 @@ try {
   await clickText(page, '.modal-backdrop button[type=submit]', /.*/);
   await snap(page, '05-dashboard-terbuka');
 
-  await clickText(page, 'button', /Rangkuman & Diagram Tahunan/);
+  await clickText(page, 'a, button', /Rangkuman & Diagram Tahunan/);
   await snap(page, '06-analitik');
-  await clickText(page, 'button', /Spending Tracker/);
+  await clickText(page, 'a, button', /Spending Tracker/);
   await snap(page, '07-transaksi');
   await typeInto(page, 'input[placeholder="Cari transaksi..."]', 'Kopi uji #1');
   await snap(page, '08-transaksi-cari');
   await typeInto(page, 'input[placeholder="Cari transaksi..."]', '');
-  await clickText(page, 'button', /Budgeting & Tabungan/);
+  await clickText(page, 'a, button', /Budgeting & Tabungan/);
   await snap(page, '09-budget');
   await clickText(page, 'button', /Ubah Income/);
   await snap(page, '10-budget-edit');
@@ -144,10 +144,10 @@ try {
   }
   await clickText(page, 'button', /Simpan & Recalculate/);
   await snap(page, '11-budget-tersimpan');
-  await clickText(page, 'button', /Portofolio Aset & Pensiun/);
+  await clickText(page, 'a, button', /Portofolio Aset & Pensiun/);
   await snap(page, '12-aset');
 
-  await clickText(page, 'button', /Dashboard Ringkasan/);
+  await clickText(page, 'a, button', /Dashboard Ringkasan/);
   await clickText(page, 'button', /^\s*Catat\s*$/);
   await snap(page, '13-catat-modal');
   await typeInto(page, 'input[placeholder="0"]', '45000');

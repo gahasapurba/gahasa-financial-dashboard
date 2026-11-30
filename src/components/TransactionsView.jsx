@@ -18,6 +18,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { formatIDR } from '../lib/dataStore';
+import { useToast } from '../app/ToastContext';
 
 export default function TransactionsView({ 
   transactions, 
@@ -25,11 +26,12 @@ export default function TransactionsView({
   onEditTransaction,
   onDeleteTransaction,
   selectedMonth,
-  selectedYear = 2026,
+  selectedYear,
   categories,
   hideValues = false,
   onRequirePin
 }) {
+  const notify = useToast();
   const displayVal = (amount) => (hideValues ? '••••••••' : formatIDR(amount));
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategories, setSelectedCategories] = useState([]); // Empty = All
@@ -79,7 +81,7 @@ export default function TransactionsView({
       setDeletedSuccessTx(target);
     } catch (err) {
       console.error('Gagal menghapus transaksi:', err);
-      window.alert(err?.message || 'Gagal menghapus transaksi.');
+      notify(err?.message || 'Gagal menghapus transaksi.');
     } finally {
       setIsDeleting(false);
     }

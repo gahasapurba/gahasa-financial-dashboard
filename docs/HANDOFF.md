@@ -38,7 +38,7 @@ Income yang diisi "hilang" esok harinya. Penyebab: form budget mengirim kolom `n
 
 - **Login Supabase Auth** (email + password). "Lupa password" = OTP email → otomatis login → buat password baru (min. 8). Pendaftaran akun baru dimatikan.
 - **RLS khusus pemilik** (migrasi `20261128010000`): tabel `app_owners` + fungsi `is_app_owner()`; anon dicabut haknya; akun lain tidak melihat apa pun. Diverifikasi di produksi: semua akses anon → `42501`.
-- **Tanpa data di bundle/repo**: `seedData.json` & `seed_data.sql` dikeluarkan dari repo (salinan lokal di `../_gahasa-finance-private/`). Angka statis (tabungan 2024/2025, total tabungan tahun berjalan, saldo awal kantong, target net worth) pindah ke `settings.finance_profile`.
+- **Tanpa data di bundle/repo**: `seedData.json` & `seed_data.sql` dikeluarkan dari repo (salinan lokal di `../_catatan-pribadi/gahasa-finance/`, di luar Git). Angka statis (tabungan 2024/2025, total tabungan tahun berjalan, saldo awal kantong, target net worth) pindah ke `settings.finance_profile`.
 - **Tidak ada cadangan localStorage**: semua baca/tulis ke Supabase; error ditampilkan.
 - **PIN Hide/View** tetap ada (hanya tampilan); hash di `settings`, terbaca setelah login.
 - `supabase_schema.sql` tidak lagi berisi `DROP TABLE`.
@@ -50,7 +50,7 @@ Baseline produksi (28 Nov 2026): budgeting 12, transactions 1385, assets 13, cat
 
 - **Netlify `usage_exceeded`** (28 Nov): semua situs di akun Netlify mati (503). Perlu dibereskan pemilik di dashboard Netlify. Setelah pulih, pastikan deploy terakhir adalah commit Fase 1 (`47f7090` atau lebih baru); jika masih build lama, jalankan "Trigger deploy". Build lama tidak berfungsi dengan RLS baru.
 - Pemilik: login pertama lewat "Lupa password" (OTP), lalu ganti PIN lewat "Lupa PIN" (PIN lama pernah tertulis di repo).
-- Riwayat Git sudah ditulis ulang (28 Nov, `git filter-repo`, force push): `seed_data.sql`/`seedData.json` dibuang dari semua commit; password, PIN, hash, email, dan angka tabungan disensor. Cadangan sebelum rewrite: `../_gahasa-finance-private/repo-before-history-rewrite-2026-11-28.bundle`. **Commit lama masih bisa dibuka di GitHub lewat SHA** (mis. `65e8f08`) sampai GitHub Support menghapusnya: ajukan lewat https://support.github.com/request (kategori "Remove sensitive data", sebutkan repo & SHA `65e8f08b35b7d0d2b144c42f4de3f7c90d90d1d1`, `67059905`, `d8911dc8`, `47f7090d`, `7e30a8e`).
+- Riwayat Git sudah ditulis ulang (28 Nov, `git filter-repo`, force push): `seed_data.sql`/`seedData.json` dibuang dari semua commit; password, PIN, hash, email, dan angka tabungan disensor. Cadangan sebelum rewrite: `../_catatan-pribadi/gahasa-finance/repo-before-history-rewrite-2026-11-28.bundle`. **Commit lama masih bisa dibuka di GitHub lewat SHA** (mis. `65e8f08`) sampai GitHub Support menghapusnya: ajukan lewat https://support.github.com/request (kategori "Remove sensitive data", sebutkan repo & SHA `65e8f08b35b7d0d2b144c42f4de3f7c90d90d1d1`, `67059905`, `d8911dc8`, `47f7090d`, `7e30a8e`).
 - Deploy lama di Netlify (permalink per deploy) masih memuat bundle dengan data seed → hapus riwayat deploy lama di Netlify setelah akun pulih.
 - `BACKUP_PASSPHRASE` hanya ada di `.env` laptop ini & secret GitHub (tidak bisa dibaca ulang) → pemilik menyimpannya di password manager.
 - Baris `settings.auth_password_hash` & `recovery_email` tidak dipakai lagi (dibiarkan; hanya terbaca pemilik).

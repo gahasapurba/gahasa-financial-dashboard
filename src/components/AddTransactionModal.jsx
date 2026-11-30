@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Calendar, DollarSign, Tag, CreditCard, FileText, CheckCircle2, ArrowRight, Plus, Clock, Receipt } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { useToast } from '../app/ToastContext';
 
 function AddTransactionModalContent({ 
   isOpen, 
@@ -11,6 +12,7 @@ function AddTransactionModalContent({
   categories,
   transactions = []
 }) {
+  const notify = useToast();
   const now = new Date();
   const todayStr = now.toISOString().split('T')[0];
 
@@ -85,7 +87,7 @@ function AddTransactionModalContent({
         : await onAdd(payload);
     } catch (err) {
       // Jangan tampilkan layar sukses bila database menolak; form tetap terisi.
-      window.alert(err?.message || 'Gagal menyimpan transaksi.');
+      notify(err?.message || 'Gagal menyimpan transaksi.');
       return;
     }
     if (!isEdit) {

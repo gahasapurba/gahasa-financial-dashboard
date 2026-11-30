@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Landmark, Shield, Edit2, Check, Target, Sparkles, Coins, TrendingUp, History, Lock } from 'lucide-react';
 import { formatIDR } from '../lib/dataStore';
+import { useToast } from '../app/ToastContext';
 
 export default function AssetsView({ 
   liquidData, 
@@ -9,6 +10,7 @@ export default function AssetsView({
   hideValues = false,
   onRequirePin
 }) {
+  const notify = useToast();
   const [editingAsset, setEditingAsset] = useState(null);
   const [tempBalance, setTempBalance] = useState('');
   const [tempNotes, setTempNotes] = useState('');
@@ -39,7 +41,7 @@ export default function AssetsView({
       await onUpdateAsset(name, Number(tempBalance), tempNotes);
       setEditingAsset(null);
     } catch (err) {
-      window.alert(err?.message || 'Gagal menyimpan aset.');
+      notify(err?.message || 'Gagal menyimpan aset.');
     }
   };
 

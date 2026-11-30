@@ -1,4 +1,12 @@
+import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabaseClient';
+
+export interface SecurityResult {
+  success: boolean;
+  error?: string;
+  email?: string;
+  session?: Session | null;
+}
 
 /**
  * Keamanan aplikasi (Fase 1):
@@ -18,13 +26,13 @@ export const AUTH_KEYS = {
 
 export const MIN_PASSWORD_LENGTH = 8;
 
-export async function sha256(text) {
+export async function sha256(text: string): Promise<string> {
   const data = new TextEncoder().encode(text);
   const hashBuffer = await crypto.subtle.digest('SHA-256', data);
   return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-function safeStorage(kind) {
+function safeStorage(kind: 'localStorage' | 'sessionStorage'): Storage | null {
   try { return typeof window === 'undefined' ? null : window[kind]; } catch { return null; }
 }
 
@@ -32,21 +40,21 @@ function safeStorage(kind) {
 // Sesi login (Supabase Auth)
 // ---------------------------------------------------------------------------
 
-export async function getCurrentSession() {
+export async function getCurrentSession(): Promise<Session | null> {
   const { data } = await supabase.auth.getSession();
   return data?.session || null;
 }
 
-export function onAuthChange(callback) {
+export function onAuthChange(callback: (session: Session | null) => void): () => void {
   const { data } = supabase.auth.onAuthStateChange((_event, session) => callback(session));
   return () => data.subscription.unsubscribe();
 }
 
-export function getLastEmail() {
+export function getLastEmail(): string {
   try { return safeStorage('localStorage')?.getItem(AUTH_KEYS.LAST_EMAIL) || ''; } catch { return ''; }
 }
 
-export async function signInWithPassword(email, password) {
+export async function signInWithPassword(email: string, password: string): Promise<SecurityResult> {
   const cleanEmail = email.trim().toLowerCase();
   const { data, error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
   if (error) {
@@ -59,7 +67,7 @@ export async function signInWithPassword(email, password) {
   return { success: true, session: data.session };
 }
 
-export async function signOut() {
+export async function signOut(): Promise<void> {
   lockPrivacy();
   await supabase.auth.signOut();
 }
@@ -68,19 +76,19 @@ export async function signOut() {
 // PIN Hide / View (hanya tampilan; butuh sesi login)
 // ---------------------------------------------------------------------------
 
-export function isPrivacyUnlocked() {
+export function isPrivacyUnlocked(): boolean {
   try { return safeStorage('sessionStorage')?.getItem(AUTH_KEYS.PRIVACY_UNLOCKED) === 'true'; } catch { return false; }
 }
 
-export function lockPrivacy() {
+export function lockPrivacy(): void {
   try { safeStorage('sessionStorage')?.removeItem(AUTH_KEYS.PRIVACY_UNLOCKED); } catch { /* opsional */ }
 }
 
-export function unlockPrivacy() {
+export function unlockPrivacy(): void {
   try { safeStorage('sessionStorage')?.setItem(AUTH_KEYS.PRIVACY_UNLOCKED, 'true'); } catch { /* opsional */ }
 }
 
-export async function verifyPrivacyPin(inputPin) {
+export async function verifyPrivacyPin(inputPin: string): Promise<boolean> {
   const { data, error } = await supabase
     .from('settings')
     .select('value')
@@ -101,7 +109,7 @@ export async function verifyPrivacyPin(inputPin) {
  * bisa membuat akun. Pesan sengaja sama untuk email terdaftar maupun tidak,
  * supaya halaman ini tidak bisa dipakai menebak email pemilik.
  */
-export async function sendOtpToEmail(targetEmail) {
+export async function sendOtpToEmail(targetEmail: string): Promise<SecurityResult> {
   const email = targetEmail.trim().toLowerCase();
   const { error } = await supabase.auth.signInWithOtp({
     email,
@@ -122,7 +130,7 @@ export async function sendOtpToEmail(targetEmail) {
 }
 
 /** Verifikasi OTP. Bila benar, pengguna langsung login (sesi Supabase aktif). */
-export async function verifyEmailOtp(email, token) {
+export async function verifyEmailOtp(email: string, token: string): Promise<SecurityResult> {
   const { data, error } = await supabase.auth.verifyOtp({
     email: email.trim().toLowerCase(),
     token: token.trim(),
@@ -138,7 +146,7 @@ export async function verifyEmailOtp(email, token) {
 }
 
 /** Ganti password akun (butuh sesi aktif, mis. sesudah OTP). */
-export async function setNewPassword(newPassword) {
+export async function setNewPassword(newPassword: string): Promise<SecurityResult> {
   if (newPassword.length < MIN_PASSWORD_LENGTH) {
     return { success: false, error: `Password minimal ${MIN_PASSWORD_LENGTH} karakter.` };
   }
@@ -152,7 +160,7 @@ export async function setNewPassword(newPassword) {
 }
 
 /** Ganti PIN Hide/View (butuh sesi aktif). */
-export async function setNewPin(newPin) {
+export async function setNewPin(newPin: string): Promise<SecurityResult> {
   if (!/^\d{6}$/.test(newPin)) return { success: false, error: 'PIN harus 6 digit angka.' };
   const { error } = await supabase
     .from('settings')

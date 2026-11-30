@@ -1,43 +1,45 @@
 import { supabase } from './supabaseClient';
+import type {
+  Asset, BudgetMonth, BudgetRow, BudgetUpdate, Category, FinanceProfile, LiquidAccounts, Transaction, TransactionInput,
+} from '../types/models';
 
 /**
- * Akses data (Fase 1): Supabase adalah satu-satunya sumber data.
+ * Akses data: Supabase adalah satu-satunya sumber data.
  *
  * - Tidak ada data contoh/seed di bundle (repo & situs publik).
- * - Tidak ada cadangan localStorage. Dulu setiap error database diabaikan lalu
- *   data hanya disimpan di browser, sehingga perubahan "hilang" saat halaman
- *   dimuat ulang. Sekarang setiap error dilempar agar UI bisa memberi tahu.
- * - Semua tabel dilindungi RLS: hanya akun pemilik yang login yang bisa
- *   membaca/menulis.
+ * - Tidak ada cadangan localStorage: setiap error dilempar agar UI memberi tahu
+ *   (dulu error diabaikan sehingga perubahan "hilang" saat dimuat ulang).
+ * - Semua tabel dilindungi RLS: hanya akun pemilik yang login bisa membaca/menulis.
  */
 
-const MONTH_NAMES = [
+export const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'
-];
+] as const;
 
 const FINANCE_PROFILE_KEY = 'finance_profile';
 const PAGE_SIZE = 1000;
 
-function fail(action, error) {
+function fail(action: string, error: { message?: string } | null): never {
   throw new Error(`Gagal ${action}: ${error?.message || 'kesalahan tidak diketahui'}`);
 }
 
-// Kolom generated (year, month, total_income) & id tidak boleh dikirim saat menulis.
-function stripTx({ year: _y, month: _m, id: _id, ...rest }) {
+// Kolom generated (year, month) & id tidak boleh dikirim saat menulis.
+function stripTx<T extends Record<string, unknown>>(tx: T): Omit<T, 'year' | 'month' | 'id'> {
+  const { year: _y, month: _m, id: _id, ...rest } = tx;
   return rest;
 }
 
-export async function testSupabaseConnection() {
+export async function testSupabaseConnection(): Promise<{ connected: boolean; error?: string }> {
   const { error } = await supabase.from('settings').select('key').limit(1);
   return error ? { connected: false, error: error.message } : { connected: true };
 }
 
 // 1. Transactions ------------------------------------------------------------
 
-export async function getTransactions() {
+export async function getTransactions(): Promise<Transaction[]> {
   // PostgREST membatasi 1000 baris per permintaan → ambil bertahap.
-  let all = [];
+  let all: Transaction[] = [];
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await supabase
       .from('transactions')
@@ -52,23 +54,23 @@ export async function getTransactions() {
   }
 }
 
-export async function addTransactionsBatch(txList) {
+export async function addTransactionsBatch(txList: TransactionInput[]): Promise<Transaction[]> {
   if (!txList || txList.length === 0) return [];
-  const { data, error } = await supabase.from('transactions').insert(txList.map(stripTx)).select();
+  const { data, error } = await supabase.from('transactions').insert(txList.map(t => stripTx(t as Record<string, unknown>) as TransactionInput)).select();
+  if (error) fail('menyimpan transaksi', error);
+  return data || [];
+}
+
+export async function addTransaction(tx: TransactionInput): Promise<Transaction> {
+  const { data, error } = await supabase.from('transactions').insert([stripTx(tx as Record<string, unknown>) as TransactionInput]).select().single();
   if (error) fail('menyimpan transaksi', error);
   return data;
 }
 
-export async function addTransaction(tx) {
-  const { data, error } = await supabase.from('transactions').insert([stripTx(tx)]).select().single();
-  if (error) fail('menyimpan transaksi', error);
-  return data;
-}
-
-export async function updateTransaction(txId, updatedFields) {
+export async function updateTransaction(txId: string, updatedFields: Partial<TransactionInput>): Promise<Transaction> {
   const { data, error } = await supabase
     .from('transactions')
-    .update(stripTx(updatedFields))
+    .update(stripTx(updatedFields as Record<string, unknown>) as Partial<TransactionInput>)
     .eq('id', txId)
     .select()
     .single();
@@ -76,7 +78,7 @@ export async function updateTransaction(txId, updatedFields) {
   return data;
 }
 
-export async function deleteTransaction(txId) {
+export async function deleteTransaction(txId: string): Promise<void> {
   const { data, error } = await supabase.from('transactions').delete().eq('id', txId).select('id');
   if (error) fail('menghapus transaksi', error);
   if (!data || data.length === 0) throw new Error('Gagal menghapus transaksi: data tidak ditemukan atau akses ditolak.');
@@ -84,21 +86,11 @@ export async function deleteTransaction(txId) {
 
 // 2. Budgeting (multi-tahun) -------------------------------------------------
 
-export async function getBudgeting(year) {
-  const { data, error } = await supabase
-    .from('budgeting')
-    .select('*')
-    .eq('year', year)
-    .order('month', { ascending: true });
-  if (error) fail('memuat budget', error);
-
-  // Bulan yang belum punya baris ditampilkan sebagai template kosong; baris
-  // baru dibuat di database saat income bulan itu disimpan (upsert).
-  const byMonth = new Map((data || []).map(b => [b.month, b]));
-  return MONTH_NAMES.map((name, idx) => byMonth.get(idx + 1) || {
+export function emptyBudgetMonth(year: number, month: number): BudgetMonth {
+  return {
     year,
-    month: idx + 1,
-    month_name: name,
+    month,
+    month_name: MONTH_NAMES[month - 1],
     monthly_salary: 0,
     bonus_allowance: 0,
     notes: null,
@@ -112,14 +104,28 @@ export async function getBudgeting(year) {
     subscriptions_budget: 0,
     daily_needs_budget: 0,
     shopping_budget: 0
-  });
+  };
 }
 
-export async function updateMonthlyBudget(year, month, budgetUpdate) {
+export async function getBudgeting(year: number): Promise<BudgetMonth[]> {
+  const { data, error } = await supabase
+    .from('budgeting')
+    .select('*')
+    .eq('year', year)
+    .order('month', { ascending: true });
+  if (error) fail('memuat budget', error);
+
+  // Bulan yang belum punya baris ditampilkan sebagai template kosong; baris
+  // baru dibuat di database saat income bulan itu disimpan (upsert).
+  const byMonth = new Map((data || []).map(b => [b.month, b]));
+  return MONTH_NAMES.map((_name, idx) => byMonth.get(idx + 1) || emptyBudgetMonth(year, idx + 1));
+}
+
+export async function updateMonthlyBudget(year: number, month: number, budgetUpdate: BudgetUpdate): Promise<{ row: BudgetRow; notesSkipped: boolean }> {
   if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
     throw new Error(`Periode budget tidak valid (tahun=${year}, bulan=${month}).`);
   }
-  const { id: _id, total_income: _t, created_at: _c, updated_at: _u, ...fields } = budgetUpdate;
+  const { id: _id, total_income: _t, created_at: _c, updated_at: _u, ...fields } = budgetUpdate as BudgetUpdate & Partial<BudgetRow>;
   const { data, error } = await supabase
     .from('budgeting')
     .upsert({ ...fields, year, month, month_name: MONTH_NAMES[month - 1] }, { onConflict: 'year,month' })
@@ -131,13 +137,13 @@ export async function updateMonthlyBudget(year, month, budgetUpdate) {
 
 // 3. Assets ------------------------------------------------------------------
 
-export async function getAssets() {
+export async function getAssets(): Promise<Asset[]> {
   const { data, error } = await supabase.from('assets').select('*').order('name');
   if (error) fail('memuat aset', error);
   return data || [];
 }
 
-export async function updateAsset(name, balance, notes) {
+export async function updateAsset(name: string, balance: number, notes: string | null): Promise<void> {
   if (!Number.isFinite(balance) || balance < 0) throw new Error('Saldo aset harus angka ≥ 0.');
   const { data, error } = await supabase
     .from('assets')
@@ -150,7 +156,7 @@ export async function updateAsset(name, balance, notes) {
 
 // 4. Categories --------------------------------------------------------------
 
-export async function getCategories() {
+export async function getCategories(): Promise<Category[]> {
   const { data, error } = await supabase.from('categories').select('*');
   if (error) fail('memuat kategori', error);
   return data || [];
@@ -158,30 +164,21 @@ export async function getCategories() {
 
 // 5. Profil keuangan (angka statis yang dulu ditulis langsung di kode) -------
 
-/**
- * Bentuk nilai settings.finance_profile:
- * {
- *   past_savings_by_year: { "2024": number, "2025": number },
- *   current_year_savings_total: number,
- *   pocket_baseline: { general, marriage, family, social, emergency, emas, saham },
- *   net_worth_target: number
- * }
- */
-export async function getFinanceProfile() {
+export async function getFinanceProfile(): Promise<FinanceProfile | null> {
   const { data, error } = await supabase
     .from('settings')
     .select('value')
     .eq('key', FINANCE_PROFILE_KEY)
     .maybeSingle();
   if (error) fail('memuat profil keuangan', error);
-  return data?.value || null;
+  return (data?.value as FinanceProfile | undefined) || null;
 }
 
 // Helper: saldo kantong likuid Bank Jago = saldo awal (profil) + akumulasi budget
-export function calculateDynamicLiquidAccounts(budgetingList, profile) {
+export function calculateDynamicLiquidAccounts(budgetingList: BudgetMonth[] | null | undefined, profile: FinanceProfile | null | undefined): LiquidAccounts {
   const base = profile?.pocket_baseline || {};
-  const n = (v) => Number(v || 0);
-  const sum = (key) => (budgetingList || []).reduce((acc, b) => acc + n(b[key]), 0);
+  const n = (v: unknown) => Number(v || 0);
+  const sum = (key: keyof BudgetMonth) => (budgetingList || []).reduce((acc, b) => acc + n(b[key]), 0);
 
   const bInvestments = sum('investments');
   const bEmas = Math.round(bInvestments / 2);
@@ -211,7 +208,7 @@ export function calculateDynamicLiquidAccounts(budgetingList, profile) {
   };
 }
 
-export function formatIDR(amount) {
+export function formatIDR(amount: unknown): string {
   const num = Math.round(Number(amount) || 0);
   return 'Rp' + num.toLocaleString('id-ID');
 }

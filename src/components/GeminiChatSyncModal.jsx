@@ -16,6 +16,7 @@ import {
   Receipt
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { useToast } from '../app/ToastContext';
 
 /**
  * Smart Natural Language Expense Parser
@@ -190,6 +191,7 @@ function GeminiChatSyncModalContent({
   categories = [],
   transactions = []
 }) {
+  const notify = useToast();
   const todayStr = new Date().toISOString().split('T')[0];
   const [selectedDate, setSelectedDate] = useState(todayStr);
   const [defaultTime, setDefaultTime] = useState('');
@@ -311,7 +313,7 @@ Netlify 92rb mandiri`;
       setParsedItems([]);
     } catch (err) {
       console.error("Gagal menyimpan transaksi:", err);
-      window.alert(err?.message || 'Gagal menyimpan transaksi.');
+      notify(err?.message || 'Gagal menyimpan transaksi.');
     } finally {
       setIsSubmitting(false);
     }

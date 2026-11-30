@@ -72,11 +72,8 @@ export default function BudgetView({
     setIsSaving(true);
     setSaveError('');
     try {
-      const result = await onSaveBudget(currentBudget.year, currentBudget.month, updateObj);
+      await onSaveBudget(currentBudget.year, currentBudget.month, updateObj);
       setIsEditing(false);
-      if (result?.notesSkipped && updateObj.notes) {
-        window.alert('Income tersimpan. Keterangan belum bisa disimpan karena kolom "notes" belum ada di database.');
-      }
     } catch (err) {
       // Form tetap terbuka agar input tidak hilang dan bisa dicoba lagi.
       setSaveError(err?.message || 'Gagal menyimpan. Coba lagi.');
