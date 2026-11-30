@@ -21,7 +21,20 @@ function readToken() {
   return m ? m[1] : '';
 }
 
+// API Supabase kadang membalas 5xx sesaat (mis. 30 Nov: "Failed to check user auth status").
+// Coba ulang hingga 4 kali dengan jeda bertambah sebelum menganggap backup gagal.
 async function query(token, sql) {
+  for (let attempt = 1; ; attempt++) {
+    try { return await queryOnce(token, sql); }
+    catch (err) {
+      if (attempt >= 4 || !/HTTP (5\d\d|429)|fetch failed/.test(err.message)) throw err;
+      console.log(`  … coba ulang (${attempt}) setelah ${attempt * 5} detik: ${err.message.slice(0, 80)}`);
+      await new Promise(r => setTimeout(r, attempt * 5000));
+    }
+  }
+}
+
+async function queryOnce(token, sql) {
   const res = await fetch(`https://api.supabase.com/v1/projects/${PROJECT_ID}/database/query`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },

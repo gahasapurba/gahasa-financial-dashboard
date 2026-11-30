@@ -717,9 +717,13 @@ T('P02', 'Produksi (baca saja)', 'Fungsi transaksi berulang menolak anon', async
   const r = await fetch(`https://${PROJECT}.supabase.co/rest/v1/rpc/generate_recurring_transactions`, { method: 'POST', headers: { apikey: k, Authorization: `Bearer ${k}`, 'Content-Type': 'application/json' }, body: '{"p_today":"2026-12-01"}' });
   expect((await r.json())?.code === '42501', 'anon bisa memanggil fungsi');
 }, { prod: true });
-T('P03', 'Produksi (baca saja)', 'Header keamanan aktif', async () => {
+T('P03', 'Produksi (baca saja)', 'Header keamanan aktif, termasuk CSP ketat', async () => {
   const r = await fetch(PROD + '/');
-  for (const hdr of ['x-content-type-options', 'x-frame-options', 'referrer-policy', 'permissions-policy']) expect(r.headers.get(hdr), `header ${hdr} tidak ada`);
+  for (const hdr of ['x-content-type-options', 'x-frame-options', 'referrer-policy', 'permissions-policy', 'content-security-policy']) expect(r.headers.get(hdr), `header ${hdr} tidak ada`);
+  const csp = r.headers.get('content-security-policy') || '';
+  expect(/script-src 'self'(;|$)/.test(csp) && !/unsafe-(inline|eval)/.test(csp), 'CSP mengizinkan skrip inline/eval');
+  expect(/frame-ancestors 'none'/.test(csp) && /object-src 'none'/.test(csp), 'CSP tanpa frame-ancestors/object-src none');
+  expect(!/<script>/.test(await r.text()), 'index.html masih memuat skrip inline');
 }, { prod: true });
 T('P04', 'Produksi (baca saja)', 'Semua alamat halaman & berkas PWA dapat diakses', async () => {
   for (const p of ['/', '/diagram', '/transaksi', '/budget', '/aset', '/manifest.webmanifest', '/sw.js', '/icons/icon-512.png', '/icons/apple-touch-icon.png']) {

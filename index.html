@@ -24,16 +24,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 
     <!-- Terapkan tema sebelum halaman tergambar (lihat src/lib/theme.ts). -->
-    <script>
-      (function () {
-        var c = null;
-        try { c = localStorage.getItem('gf_theme_choice'); } catch (e) {}
-        var t = c === 'light' || c === 'dark' ? c : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-        document.documentElement.dataset.theme = t;
-        var m = document.querySelector('meta[name="theme-color"]');
-        if (m) m.setAttribute('content', t === 'light' ? '#eef2f7' : '#070b14');
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

@@ -5,12 +5,12 @@
  * - Request ke Supabase (data keuangan, login) TIDAK PERNAH disimpan di cache.
  * Ubah VERSION untuk membuang cache lama.
  */
-const VERSION = 'gf-v1';
+const VERSION = 'gf-v2';
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(SHELL).then((c) => c.addAll(['/', '/favicon.svg', '/manifest.webmanifest'])).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(SHELL).then((c) => c.addAll(['/', '/theme-init.js', '/favicon.svg', '/manifest.webmanifest'])).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -44,7 +44,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Aset ber-hash, ikon, font: cache dulu.
-  const cacheable = (url.origin === self.location.origin && (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/')))
+  const cacheable = (url.origin === self.location.origin && (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/') || url.pathname === '/theme-init.js'))
     || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
   if (cacheable) {
     event.respondWith(

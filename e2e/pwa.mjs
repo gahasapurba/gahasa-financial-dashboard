@@ -18,6 +18,8 @@ try {
   for (let i = 0; i < 60; i++) { try { if ((await fetch(ORIGIN)).ok) break; } catch { /* belum siap */ } await sleep(250); }
   browser = await puppeteer.launch({ executablePath: findChrome(), headless: true });
   const page = await browser.newPage();
+  const csp = [];
+  page.on('console', m => { if (/Content Security Policy/i.test(m.text())) csp.push(m.text().slice(0, 160)); });
   await page.setViewport({ width: 430, height: 932, isMobile: true, hasTouch: true });
   await page.goto(ORIGIN + '/', { waitUntil: 'networkidle0' });
 
@@ -53,6 +55,9 @@ try {
     for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) out.push(r.url);
     return out;
   });
+  ok('tema dipasang skrip eksternal (bukan inline)', await page.evaluate(() => !!document.querySelector('script[src="/theme-init.js"]') && !!document.documentElement.dataset.theme));
+  ok('header CSP terpasang', /script-src 'self'/.test((await fetch(ORIGIN + '/')).headers.get('content-security-policy') || ''));
+  ok('tanpa pelanggaran CSP (termasuk service worker & offline)', csp.length === 0, [...new Set(csp)].join(' | '));
   ok('cache tidak berisi request Supabase', cached.length > 0 && !cached.some(u => /supabase\.(co|com)/.test(u)), `${cached.length} entri`);
 } catch (err) {
   fail++;

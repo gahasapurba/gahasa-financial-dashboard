@@ -16,6 +16,11 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
     X-Robots-Tag = "noindex, nofollow"
+    # CSP ketat: hanya skrip dari situs sendiri (tanpa inline/eval), data hanya ke Supabase.
+    # connect-src memuat Google Fonts karena service worker mengambil font lewat fetch();
+    # worker-src blob: untuk animasi confetti (canvas-confetti memakai Web Worker).
+    # Bila domain Supabase berganti, ubah juga di sini.
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://grxqecmplrbgjhhxzmaz.supabase.co wss://grxqecmplrbgjhhxzmaz.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
 
 # Service worker & manifest harus selalu dicek ulang agar pembaruan cepat terpasang.
 [[headers]]

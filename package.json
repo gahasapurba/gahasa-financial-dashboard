@@ -1,7 +1,14 @@
 {
   "name": "gahasa-finance",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0",
+  "description": "Dasbor keuangan pribadi: pengeluaran, budget bulanan, dan aset (React + Supabase).",
+  "license": "MIT",
+  "author": "Gahasa Purba",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gahasapurba/gahasa-financial-dashboard.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -14,9 +21,11 @@
     "test": "vitest run",
     "test:router": "node e2e/router.mjs",
     "test:flows": "node e2e/flows.mjs",
+    "test:csp": "CSP=1 node e2e/flows.mjs",
     "look": "node e2e/look.mjs",
     "test:a11y": "node e2e/a11y.mjs",
-    "test:pwa": "node e2e/pwa.mjs"
+    "test:pwa": "node e2e/pwa.mjs",
+    "verify:backup": "node scripts/verify-backup.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",

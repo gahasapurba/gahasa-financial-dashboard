@@ -1,7 +1,9 @@
 // Uji alur utama dengan sesi & Supabase tiruan (data sintetis). Memastikan setiap
 // aksi benar-benar menulis ke "database" dan hasilnya tampil. Tidak menyentuh produksi.
-//   node e2e/flows.mjs
-import { spawn } from 'node:child_process';
+//   node e2e/flows.mjs            → dev server
+//   CSP=1 node e2e/flows.mjs      → build produksi + `vite preview` dengan header
+//                                   netlify.toml (CSP asli); setiap pelanggaran CSP = gagal.
+import { execFileSync, spawn } from 'node:child_process';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { installMock, MOCK_PATH, TEST_PASSWORD } from './mock-supabase.mjs';
@@ -34,9 +36,12 @@ async function fill(page, selector, value) {
 const text = (page) => page.evaluate(() => document.body.innerText);
 const dialogText = (page) => page.evaluate(() => [...document.querySelectorAll('[role="dialog"]')].map(d => d.innerText).join('\n'));
 
-const vite = spawn(path.join('node_modules', '.bin', 'vite'), ['--port', String(PORT), '--strictPort'], {
-  detached: true, stdio: 'ignore',
-  env: { ...process.env, VITE_SUPABASE_URL: ORIGIN + MOCK_PATH, VITE_SUPABASE_ANON_KEY: 'anon-uji' },
+const CSP = process.env.CSP === '1';
+const viteEnv = { ...process.env, VITE_SUPABASE_URL: ORIGIN + MOCK_PATH, VITE_SUPABASE_ANON_KEY: 'anon-uji' };
+const VITE_BIN = path.join('node_modules', '.bin', 'vite');
+if (CSP) execFileSync(VITE_BIN, ['build', '--outDir', 'dist-uji', '--emptyOutDir', '--logLevel', 'error'], { env: viteEnv, stdio: 'inherit' });
+const vite = spawn(VITE_BIN, CSP ? ['preview', '--outDir', 'dist-uji', '--port', String(PORT), '--strictPort'] : ['--port', String(PORT), '--strictPort'], {
+  detached: true, stdio: 'ignore', env: viteEnv,
 });
 let browser;
 try {
@@ -47,6 +52,17 @@ try {
   await page.setViewport({ width: 1366, height: 900 });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  const cspViolations = [];
+  if (CSP) {
+    // Service worker diuji terpisah (e2e/pwa.mjs); di sini dilewati agar mock Supabase deterministik.
+    await page.setBypassServiceWorker(true);
+    page.on('console', m => { if (/Content Security Policy/i.test(m.text())) cspViolations.push(m.text().slice(0, 160)); });
+    await page.evaluateOnNewDocument(() => {
+      document.addEventListener('securitypolicyviolation', (e) => console.error(`Content Security Policy: ${e.violatedDirective} ${e.blockedURI}`));
+    });
+    const res = await fetch(ORIGIN + '/');
+    ok('header CSP produksi terpasang di server uji', /script-src 'self'/.test(res.headers.get('content-security-policy') || ''));
+  }
   const mock = await installMock(page, { loggedIn: false });
   const writes = (m, t) => mock.writes.filter(w => w.method === m && w.table === t).length;
   const txCount = () => mock.store.transactions.length;
@@ -196,6 +212,7 @@ try {
   ok('kunci kembali ke layar masuk & data dibersihkan', !!(await page.$('.gf-lock')) && !/UJI OTOMATIS/.test(await text(page)));
   ok('tidak ada request ke produksi', mock.blocked.length === 0);
   ok('tidak ada error halaman', errors.length === 0, errors.join(' | '));
+  if (CSP) ok('tanpa pelanggaran CSP selama seluruh alur', cspViolations.length === 0, [...new Set(cspViolations)].join(' | '));
 } catch (err) {
   fail++;
   console.error('ERROR', err);

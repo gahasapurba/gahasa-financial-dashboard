@@ -1,145 +1,102 @@
-# Gahasa Financial Dashboard
+# 💰 Gahasa Finance — Dasbor Keuangan Pribadi
 
-Sebuah sistem manajemen keuangan pribadi (*Personal Financial Management Dashboard*) modern yang responsif, terintegrasi langsung dengan database cloud Supabase, dan dilengkapi lapisan keamanan ganda (*Password Lock* & *Privacy PIN*).
+Aplikasi web pribadi untuk mencatat pengeluaran harian, mengatur budget bulanan dengan alokasi tabungan otomatis, dan memantau aset. Nyaman dipakai di HP maupun laptop, bisa dipasang ke layar utama seperti aplikasi.
 
-Aplikasi ini dirancang untuk pemakaian jangka panjang dengan visualisasi alokasi *50/30/20 & Kaluna Financial Rules*, pelacakan pengeluaran harian/bulanan, sinkronisasi chat Gemini, serta ringkasan portofolio aset likuid & non-likuid.
+🌐 **Produksi:** [gahasa-financial-dashboard-app.netlify.app](https://gahasa-financial-dashboard-app.netlify.app) (khusus pemilik akun)
 
-🌐 **Live Demo / Production**: [https://gahasa-financial-dashboard-app.netlify.app](https://gahasa-financial-dashboard-app.netlify.app)
-
----
-
-## ✨ Fitur Utama
-
-### 1. 📊 Dashboard Ringkasan & KPI Keuangan
-- **Kartu Ringkasan Realtime**: Menampilkan Total Income, Limit Budget (65%), Realisasi Belanja Aktual, Total Alokasi Tabungan/Investasi (35%), dan Total Net Worth.
-- **Progress Target Net Worth**: Indikator capaian aset menuju target financial milestone.
-
-### 2. 🎯 Budgeting & Alokasi Tabungan Dinamis
-- **Perhitungan Alokasi Otomatis**:
-  - **Tabungan & Investasi (35%)**: General Savings (10%), Marriage Savings (5%), Family Savings (5%), Social Savings (5%), Emergency Savings (5%), dan Investments (5%).
-  - **Pengeluaran Terencana (65%)**: Housing / Cicilan (21%), Subscriptions / Langganan (11%), Daily Needs (25%), dan Shopping / Belanja (8%).
-- **Form Ubah Gaji / Bonus**: Memungkinkan penyesuaian gaji pokok, bonus, uang lembur, THR, atau tunjangan per bulan dengan proteksi PIN keamanan.
-
-### 3. 💸 Spending Tracker & Manajemen Transaksi
-- **Pencatatan Cepat & Tanpa Hambatan**: Tambah pengeluaran baru (*Add Transaction*) dapat langsung diakses kapan saja.
-- **Pencarian & Multi-Filter**: Filter berdasarkan rentang nominal, rentang tanggal kalender, kategori pengeluaran, akun bank (Bank Jago, Bank Mandiri, dll.), serta pengurutan multi-kolom (*multi-sorting*).
-- **Floating Modals**: Modal konfirmasi hapus transaksi diposisikan menggunakan React Portal (`document.body`) agar selalu melayang di tengah layar tanpa perlu repot scroll.
-
-### 4. 🤖 AI Gemini Chat Sync
-- **Sinkronisasi Otomatis**: Integrasi impor dan parsing riwayat transaksi dari catatan chat atau ringkasan Gemini ke database secara batch.
-
-### 5. 🏛️ Portofolio Aset & Pensiun
-- **Aset Likuid (Bank Jago)**: Akumulasi dinamis dari tabungan bulanan.
-- **Aset Non-Likuid (Manual / Editable)**: Saldo premi AXA Mandiri, BPJS Ketenagakerjaan (JHT & JP), Mandiri Healthcare (MHC), Mandiri Dana Pensiun, dan Mandiri MCO.
-- **PIN Protected**: Pengeditan saldo aset non-likuid diproteksi oleh PIN privasi.
-
-### 6. ⚙️ Fitur Fase 4
-- **Pasang ke layar utama (PWA)**: terbuka seperti aplikasi, tetap terbuka saat sinyal buruk (data tidak disimpan di perangkat).
-- **Ekspor Excel/CSV**: transaksi + rekap per bulan, langsung dari browser.
-- **Pengeluaran berulang**: langganan/cicilan dicatat otomatis setiap bulan.
-- **Alokasi bisa diatur**: persentase tabungan & limit belanja sesuai kebutuhan.
-- **Peringatan budget**: banner & notifikasi saat kategori hampir/sudah lewat budget.
-
-### 7. 🔒 Keamanan & Privasi
-- **Login Supabase Auth**: data hanya bisa dibaca/ditulis oleh akun pemilik (Row Level Security di database, bukan sekadar kunci layar).
-- **Privacy PIN (Hide / View Mode)**: menyembunyikan nominal di layar dan meminta PIN sebelum aksi sensitif (*Ubah Income*, *Edit Aset*, *Edit/Hapus Transaksi*).
-- **Pemulihan lewat OTP email**: lupa password atau PIN → kode OTP ke email akun.
-- **Backup harian terenkripsi** (GitHub Actions, AES-256).
+Repo ini publik, tetapi **tidak berisi data keuangan apa pun**. Semua data ada di database Supabase dan hanya bisa dibuka akun pemilik.
 
 ---
 
-## 🛠️ Tech Stack
+## ✨ Fitur
 
-- **Frontend**: [React 19](https://react.dev/), [Vite](https://vitejs.dev/), TypeScript, [React Router](https://reactrouter.com/), [TanStack Query](https://tanstack.com/query)
-- **Icons & UI**: [Lucide React](https://lucide.dev/), Recharts, Canvas Confetti
-- **Styling**: token CSS terang/gelap (ikut pengaturan perangkat, bisa diganti), kit UI `gf-*`, navigasi bawah mengambang di ponsel & tab pil di desktop
-- **Database / Backend**: [Supabase](https://supabase.com/) (PostgreSQL + Auth + RLS)
-- **Pengujian**: Vitest (logika), PGlite (aturan akses database), Puppeteer (alur & navigasi dengan Supabase tiruan), axe-core (aksesibilitas)
-- **Deployment**: [Netlify](https://www.netlify.com/) (auto-deploy dari `main`)
+- **Ringkasan bulanan:** income, limit belanja, realisasi, tabungan, dan total aset bersih; pilih bulan & tahun lewat URL (`?tahun=&bulan=`).
+- **Catat cepat:** tambah pengeluaran dari tombol di header (laptop) atau tombol mengambang (HP); ubah & hapus dengan konfirmasi.
+- **AI Chat:** tempel catatan bebas ("kopi 28rb jago jam 09:15") → dibaca jadi banyak transaksi sekaligus, cek dulu sebelum disimpan.
+- **Transaksi:** cari, filter (kategori, rekening, nominal, tanggal), urutkan.
+- **Budget & alokasi:** persentase tabungan dan limit belanja per kategori bisa diatur sendiri (total wajib 100%); income per bulan dengan keterangan.
+- **Peringatan budget:** banner dan notifikasi saat kategori mendekati atau melewati batas.
+- **Pengeluaran berulang:** langganan, cicilan, dan iuran dicatat otomatis pada tanggalnya; transaksi yang dihapus tidak dibuat ulang.
+- **Aset:** aset likuid (dihitung dari tabungan bulanan) dan non-likuid (diisi manual).
+- **Diagram:** tren dan komposisi pengeluaran.
+- **Ekspor:** Excel (.xlsx) atau CSV untuk hasil filter, satu bulan, satu tahun, atau semua data, langsung dari browser.
+- **PWA:** pasang ke layar utama; kerangka aplikasi tetap terbuka saat sinyal buruk (data keuangan tidak pernah disimpan di cache).
+- **Tampilan:** tema terang/gelap mengikuti perangkat (bisa diganti), memenuhi WCAG 2.1 AA.
 
----
+## 🔐 Keamanan
 
-## 🚀 Panduan Memulai (Local Development)
+- Login **Supabase Auth**; pendaftaran akun publik ditutup.
+- **Row Level Security** di setiap tabel: hanya akun yang terdaftar di `app_owners` yang bisa membaca atau menulis. Pengunjung tanpa login ditolak di database, bukan hanya di layar.
+- **PIN privasi:** nominal disembunyikan sampai PIN dimasukkan; aksi sensitif (ubah income, aset, transaksi) meminta PIN. Lupa password/PIN → kode OTP ke email akun.
+- **Content-Security-Policy** ketat (`script-src 'self'` tanpa `unsafe-inline`/`unsafe-eval`, koneksi hanya ke Supabase), `X-Frame-Options: DENY`, `nosniff`, halaman `noindex`.
+- **Backup harian terenkripsi** (AES-256 + PBKDF2) lewat GitHub Actions sekitar 02.17 WIB, juga setiap kali migrasi database di-push. Karena repo publik, hanya berkas terenkripsi yang diunggah.
+- Ekspor CSV dilindungi dari *formula injection*.
+- Anon key di kode memang publik oleh desain Supabase; keamanan data dijaga RLS.
 
-### 1. Clone Repository
-```bash
-git clone https://github.com/gahasapurba/gahasa-financial-dashboard.git
-cd gahasa-financial-dashboard
-```
+## 🛠️ Teknologi
 
-### 2. Install Dependencies
-```bash
-npm install
-```
-
-### 3. Konfigurasi Environment Variables
-Salin file `.env.example` menjadi `.env`:
-```bash
-cp .env.example .env
-```
-Isi konfigurasi Supabase Anda pada file `.env`:
-```env
-VITE_SUPABASE_URL=https://<your-project-id>.supabase.co
-VITE_SUPABASE_ANON_KEY=<your-supabase-anon-key>
-```
-
-### 4. Jalankan Server Development
-```bash
-npm run dev
-```
-Buka browser dan akses `http://localhost:5173`.
-
-### 5. Build & Pengujian
-```bash
-npm run build         # tsc + vite build → dist/
-npm test              # Vitest: rumus budget, periode, parser AI Chat, filter/sort, tanggal
-npm run test:rls      # aturan akses database (Postgres WASM, tanpa menyentuh produksi)
-npm run test:flows    # alur utama dengan Supabase tiruan (data sintetis)
-npm run test:router   # navigasi & URL
-npm run test:a11y     # aksesibilitas WCAG 2.1 AA (axe-core)
-npm run test:ui       # layar masuk
-npm run test:pwa      # PWA (setelah npm run build)
-npm run look -- out/  # screenshot 4 matriks (web/HP × terang/gelap)
-```
-
----
-
-## 🗄️ Struktur Database (Supabase)
-
-- `transactions` — catatan pengeluaran (tanggal, deskripsi, kategori, rekening, nominal).
-- `budgeting` — income & alokasi per bulan (gaji, bonus, keterangan, tabungan, limit belanja).
-- `assets` — aset likuid & non-likuid.
-- `categories` — master kategori pengeluaran.
-- `settings` — hash PIN privasi dan `finance_profile` (angka statis seperti saldo awal & target).
-- `app_owners` — akun pemilik yang diizinkan RLS.
-
-Setup baru: jalankan [`supabase_schema.sql`](supabase_schema.sql), lalu semua file di [`supabase/migrations/`](supabase/migrations) sesuai urutan nama. Repo ini publik, jadi **tidak ada data keuangan** di dalamnya.
-
----
-
-## 📁 Struktur Direktori
+- **Frontend:** React 19, TypeScript, Vite, React Router, TanStack Query, Recharts, Lucide.
+- **Backend:** Supabase (PostgreSQL, Auth, RLS, satu fungsi RPC untuk transaksi berulang).
+- **Hosting:** Netlify (auto-deploy dari `main`).
+- **Pengujian:** Vitest, PGlite (Postgres WASM untuk uji RLS), Puppeteer dengan Supabase tiruan, axe-core.
 
 ```text
-gahasa-finance/
-├── .github/workflows/      # Backup harian terenkripsi
-├── docs/                   # HANDOFF.md + desain Fase 3 (mockup & hasil 4 matriks)
-├── e2e/                    # Uji alur/navigasi/aksesibilitas & screenshot (Supabase tiruan)
-├── scripts/                # Backup database, uji layar masuk
-├── supabase/               # Migrasi & uji RLS
-└── src/
-    ├── app/                # Context (Auth, Privacy, Theme, Toast), useFinanceView, ErrorBoundary
-    ├── features/           # Halaman & dialog: dashboard, transactions, budget, assets, analytics, security, system
-    ├── components/         # Layout (header, navigasi) & modal AI Chat
-    ├── ui/                 # Kit komponen dasar (Button, Card, Dialog, Field, …)
-    ├── styles/             # tokens.css (tema) & ui.css
-    ├── lib/                # dataStore, queries, budget, period, chatParser, transactionFilters, dates, theme
-    └── types/              # Tipe tabel Supabase & model
+src/
+├── app/          # Context (Auth, Privacy, Theme, Toast), ErrorBoundary
+├── features/     # Halaman & dialog: dashboard, transactions, budget, recurring, assets, analytics, security, system
+├── components/   # Layout (header, navigasi) & AI Chat
+├── ui/           # Kit komponen dasar (Button, Card, Dialog, Field, …)
+├── styles/       # tokens.css (warna tema) & ui.css
+├── lib/          # Akses data, query, rumus budget & alokasi, parser chat, ekspor xlsx/csv, PWA
+└── types/        # Tipe tabel Supabase & model
+supabase/         # Migrasi & uji RLS
+e2e/              # Uji alur, navigasi, aksesibilitas, CSP, PWA, Master Checklist
+scripts/          # Backup database, ikon PWA
+docs/             # HANDOFF (status & keputusan) dan desain
 ```
 
----
+## 🚀 Menjalankan Sendiri
 
-## 👤 Author
+### 1. Supabase
+Buat project, jalankan [`supabase_schema.sql`](supabase_schema.sql) lalu semua file di [`supabase/migrations/`](supabase/migrations) sesuai urutan nama. Buat akun di Auth, tambahkan `user_id`-nya ke tabel `app_owners`, lalu tutup pendaftaran publik.
 
-**Gahasa Timothius B.P. Purba**  
-- Website: [https://gahasa-financial-dashboard-app.netlify.app](https://gahasa-financial-dashboard-app.netlify.app)
-- GitHub: [@gahasapurba](https://github.com/gahasapurba)
+### 2. Konfigurasi
+```bash
+cp .env.example .env   # isi VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY
+npm install
+```
+Bila domain Supabase berbeda, ubah juga `connect-src` di Content-Security-Policy pada [`netlify.toml`](netlify.toml).
+
+### 3. Jalankan & deploy
+```bash
+npm run dev      # http://localhost:5173
+npm run build    # → dist/ (Netlify memakai perintah ini)
+```
+Backup terenkripsi butuh secret GitHub `SUPABASE_MGMT_TOKEN` dan `BACKUP_PASSPHRASE`.
+
+## 🧪 Pengujian
+
+Semua uji UI memakai Supabase tiruan dengan data sintetis, jadi tidak menyentuh produksi.
+
+```bash
+npm test              # Vitest: rumus budget & alokasi, periode, parser AI Chat, filter, ekspor
+npm run test:rls      # aturan akses database (Postgres WASM)
+npm run test:flows    # alur utama: masuk, PIN, catat, AI Chat, budget, berulang, ekspor, kunci
+npm run test:csp      # alur yang sama pada build produksi + header CSP asli; 0 pelanggaran
+npm run test:router   # navigasi & URL
+npm run test:a11y     # aksesibilitas WCAG 2.1 AA (axe-core), terang & gelap
+npm run test:pwa      # PWA, offline & CSP (setelah npm run build)
+npm run look -- out/  # screenshot 4 matriks (web/HP × terang/gelap)
+node e2e/checklist/run.mjs out/   # Master Test Checklist: 100+ kasus × 4 matriks + audit visual
+```
+
+## 📱 Cara Pakai
+
+- **Pasang di iPhone:** buka di Safari → Bagikan → *Tambahkan ke Layar Utama*. Android/desktop: tombol *Pasang aplikasi* di header atau menu.
+- **Lihat nominal:** tekan ikon mata di header lalu masukkan PIN. Tombol gembok mengunci aplikasi kembali.
+- **Catat banyak sekaligus:** buka AI Chat, tempel catatan (satu transaksi per baris), periksa, lalu simpan.
+- **Atur budget:** halaman Budget → *Atur alokasi* untuk persentase, *Ubah income* untuk gaji & bonus bulan itu.
+
+## 📄 Lisensi
+
+[MIT](LICENSE) © 2026 Gahasa Purba
