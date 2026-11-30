@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mockup Fase 3 — Gahasa Financial</title>
+<!-- Mockup konsep redesign Fase 3. DATA SINTETIS (bukan data asli).
+     Buka: mockup.html?concept=A|B|C&theme=light|dark -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&display=swap" rel="stylesheet" />
+<style>
+/* ============ Struktur bersama ============ */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--page);color:var(--ink);-webkit-font-smoothing:antialiased;min-height:100vh}
+.num{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+header.top{position:sticky;top:0;z-index:5;background:var(--header);border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}
+.top .wrap{display:flex;align-items:center;gap:16px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em}
+.brand .logo{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);font-weight:800}
+.brand small{display:block;font-weight:500;font-size:12px;color:var(--muted);letter-spacing:0}
+.period{display:flex;gap:6px;margin-left:24px}
+.select{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:var(--r-sm);padding:8px 12px;font:600 13px inherit;font-family:inherit;display:flex;align-items:center;gap:8px}
+.select:after{content:'▾';color:var(--muted);font-size:11px}
+.spacer{flex:1}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:var(--r-sm);padding:9px 14px;font:600 13px/1 'Plus Jakarta Sans',sans-serif;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.ghost{background:transparent}
+.icon{width:16px;height:16px;display:inline-block}
+nav.tabs{border-bottom:1px solid var(--line);background:var(--header)}
+nav.tabs .wrap{display:flex;gap:4px;height:52px;align-items:stretch}
+nav.tabs a{display:flex;align-items:center;gap:8px;padding:0 14px;color:var(--muted);font-weight:600;font-size:14px;text-decoration:none;border-bottom:2px solid transparent}
+nav.tabs a.on{color:var(--ink);border-color:var(--accent)}
+main{padding:28px 0 96px}
+.grid{display:grid;gap:20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:22px;box-shadow:var(--shadow)}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+h2.title{font-size:18px;font-weight:800;letter-spacing:-.02em;margin-top:4px}
+.hero{display:grid;grid-template-columns:1.4fr 1fr;gap:20px}
+.hero-main{border-radius:var(--r-xl);padding:28px;background:var(--hero);color:var(--hero-ink);position:relative;overflow:hidden;border:1px solid var(--hero-line)}
+.hero-main .label{font-size:13px;font-weight:600;opacity:.8}
+.hero-main .big{font-size:44px;font-weight:700;margin:6px 0 4px;letter-spacing:-.03em}
+.hero-main .sub{font-size:13px;opacity:.85}
+.progress{height:10px;border-radius:99px;background:var(--track);overflow:hidden;margin-top:18px}
+.progress>i{display:block;height:100%;border-radius:99px;background:var(--bar)}
+.hero-main .progress{background:var(--hero-track)}
+.hero-main .progress>i{background:var(--hero-bar)}
+.hero-meta{display:flex;justify-content:space-between;font-size:12px;margin-top:8px;opacity:.85}
+.kpis{display:grid;grid-template-rows:repeat(3,1fr);gap:12px}
+.kpi{display:flex;align-items:center;gap:14px;padding:16px 18px}
+.kpi .dot{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:18px;flex-shrink:0}
+.kpi .v{font-size:20px;font-weight:700}
+.kpi .l{font-size:12px;color:var(--muted);font-weight:600}
+.kpi .s{margin-left:auto;font-size:12px;font-weight:700;padding:4px 8px;border-radius:99px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+.alloc{display:grid;gap:16px;margin-top:16px}
+.alloc .row{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
+.alloc .name{font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px}
+.alloc .sw{width:10px;height:10px;border-radius:3px}
+.alloc .amt{font-size:13px;color:var(--muted)}
+.alloc .amt b{color:var(--ink);font-weight:600}
+.alloc .progress{grid-column:1/-1;height:8px;margin:0}
+.alloc .meta{grid-column:1/-1;display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.chart{display:flex;align-items:flex-end;gap:10px;height:190px;margin-top:20px;padding-bottom:22px;position:relative}
+.chart .b{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.chart .b i{width:100%;max-width:34px;border-radius:8px 8px 3px 3px;background:var(--bar-soft)}
+.chart .b.cur i{background:var(--bar)}
+.chart .b span{font-size:11px;color:var(--muted);font-weight:600}
+.chart .limit{position:absolute;left:0;right:0;border-top:1.5px dashed var(--warn);font-size:11px;color:var(--warn);text-align:right;font-weight:700}
+.tx{margin-top:20px}
+.tx-head{display:flex;align-items:center;gap:12px}
+.search{flex:1;max-width:320px;margin-left:auto;border:1px solid var(--line);border-radius:var(--r-sm);padding:9px 12px;color:var(--muted);font-size:13px;background:var(--subtle)}
+.tx-list{margin-top:14px}
+.tx-row{display:grid;grid-template-columns:44px 1fr auto auto;gap:14px;align-items:center;padding:12px 4px;border-top:1px solid var(--line)}
+.tx-row:first-child{border-top:0}
+.tx-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:18px;background:var(--subtle)}
+.tx-d{font-weight:600;font-size:14px}
+.tx-m{font-size:12px;color:var(--muted);margin-top:2px}
+.chip{font-size:11px;font-weight:700;padding:4px 9px;border-radius:99px;white-space:nowrap}
+.tx-a{font-weight:600;font-size:14px;text-align:right;min-width:110px}
+.day{font-size:12px;font-weight:700;color:var(--muted);padding:14px 4px 6px;text-transform:uppercase;letter-spacing:.05em}
+.pockets{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+.pocket{padding:14px;border-radius:var(--r-md);background:var(--subtle);border:1px solid var(--line)}
+.pocket .n{font-size:12px;font-weight:600;color:var(--muted)}
+.pocket .v{font-size:15px;font-weight:700;margin-top:6px}
+.bottomnav{display:none}
+.fab{display:none}
+/* Ponsel */
+@media (max-width:700px){
+  .wrap{padding:0 16px}
+  .top .wrap{height:auto;flex-wrap:wrap;padding-top:12px;padding-bottom:12px;gap:10px}
+  .period{order:3;margin-left:0;width:100%}
+  .period .select{flex:1;justify-content:space-between}
+  .top .hide-m{display:none}
+  nav.tabs{display:none}
+  main{padding:18px 0 110px}
+  .hero{grid-template-columns:1fr}
+  .hero-main .big{font-size:32px}
+  .kpis{grid-template-rows:none}
+  .two{grid-template-columns:1fr}
+  .pockets{grid-template-columns:1fr 1fr}
+  .tx-row{grid-template-columns:40px 1fr auto}
+  .tx-row .chip{display:none}
+  .search{display:none}
+  .bottomnav{display:flex;position:fixed;left:12px;right:12px;bottom:14px;z-index:6;background:var(--header);border:1px solid var(--line);border-radius:22px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.18);backdrop-filter:blur(16px)}
+  .bottomnav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--muted);text-decoration:none;padding:6px 0;border-radius:14px}
+  .bottomnav a.on{color:var(--accent-ink);background:var(--accent-soft)}
+  .bottomnav b{font-size:17px}
+  .fab{display:grid;position:fixed;right:20px;bottom:92px;width:56px;height:56px;border-radius:18px;place-items:center;background:var(--accent);color:var(--on-accent);font-size:28px;box-shadow:0 10px 24px rgba(0,0,0,.25);z-index:6}
+}
+
+
+/* Warna kategori & status: terang default, gelap ditimpa */
+:root{--daily-bg:#fdf2f8;--daily-ink:#be185d;--subs-bg:#f5f3ff;--subs-ink:#6d28d9;--house-bg:#eef2ff;--house-ink:#4338ca;--shop-bg:#fffbeb;--shop-ink:#b45309;--up-bg:#fff1f2;--up-ink:#e11d48;--sav-bg:#eff6ff;--sav-ink:#2563eb}
+[data-theme=dark]{--daily-bg:rgba(236,72,153,.14);--daily-ink:#f9a8d4;--subs-bg:rgba(139,92,246,.16);--subs-ink:#c4b5fd;--house-bg:rgba(99,102,241,.16);--house-ink:#a5b4fc;--shop-bg:rgba(245,158,11,.14);--shop-ink:#fcd34d;--up-bg:rgba(244,63,94,.14);--up-ink:#fda4af;--sav-bg:rgba(59,130,246,.14);--sav-ink:#93c5fd}
+[data-concept=C] .hero-main{background:transparent}
+
+/* ============ Konsep A — Fintech Terang ============ */
+[data-concept=A]{--r-sm:12px;--r-md:16px;--r-lg:20px;--r-xl:24px}
+[data-concept=A][data-theme=light]{--page:#f3f5f9;--surface:#fff;--subtle:#f6f8fb;--header:rgba(255,255,255,.9);--ink:#0f172a;--muted:#64748b;--line:#e5e9f0;--accent:#0f766e;--accent-ink:#0f766e;--accent-soft:#e6f4f2;--on-accent:#fff;--shadow:0 1px 2px rgba(15,23,42,.04),0 4px 14px rgba(15,23,42,.04);
+  --hero:linear-gradient(135deg,#0f766e 0%,#115e59 55%,#134e4a 100%);--hero-ink:#fff;--hero-line:transparent;--hero-track:rgba(255,255,255,.2);--hero-bar:#99f6e4;--track:#eef1f5;--bar:#0f766e;--bar-soft:#cfe7e3;--warn:#d97706}
+[data-concept=A][data-theme=dark]{--page:#0b1120;--surface:#111a2e;--subtle:#0f1729;--header:rgba(11,17,32,.9);--ink:#e8edf5;--muted:#8a97ad;--line:#1e2a40;--accent:#2dd4bf;--accent-ink:#5eead4;--accent-soft:rgba(45,212,191,.12);--on-accent:#042f2e;--shadow:none;
+  --hero:linear-gradient(135deg,#115e59 0%,#0f3f3c 100%);--hero-ink:#f0fdfa;--hero-line:#1b4d49;--hero-track:rgba(255,255,255,.14);--hero-bar:#5eead4;--track:#1b263c;--bar:#2dd4bf;--bar-soft:#1d3b45;--warn:#fbbf24}
+
+/* ============ Konsep B — Glass Gelap Halus ============ */
+[data-concept=B]{--r-sm:10px;--r-md:14px;--r-lg:18px;--r-xl:22px}
+[data-concept=B][data-theme=dark]{--page:#070b14;--surface:rgba(18,26,43,.72);--subtle:rgba(255,255,255,.03);--header:rgba(7,11,20,.75);--ink:#f1f5f9;--muted:#8b9ab3;--line:rgba(255,255,255,.08);--accent:#10b981;--accent-ink:#34d399;--accent-soft:rgba(16,185,129,.12);--on-accent:#022c22;--shadow:0 10px 30px rgba(0,0,0,.35);
+  --hero:radial-gradient(120% 140% at 0% 0%,rgba(16,185,129,.28) 0%,rgba(59,130,246,.12) 45%,rgba(18,26,43,.85) 75%);--hero-ink:#f8fafc;--hero-line:rgba(16,185,129,.28);--hero-track:rgba(255,255,255,.1);--hero-bar:linear-gradient(90deg,#10b981,#60a5fa);--track:rgba(255,255,255,.07);--bar:linear-gradient(180deg,#34d399,#10b981);--bar-soft:rgba(148,163,184,.18);--warn:#fbbf24}
+[data-concept=B][data-theme=dark] body,[data-concept=B][data-theme=dark]{background-image:radial-gradient(circle at 12% 0%,rgba(59,130,246,.10),transparent 40%),radial-gradient(circle at 90% 90%,rgba(16,185,129,.08),transparent 40%)}
+[data-concept=B][data-theme=light]{--page:#eef2f7;--surface:rgba(255,255,255,.78);--subtle:rgba(15,23,42,.03);--header:rgba(255,255,255,.75);--ink:#0b1324;--muted:#5b6b84;--line:rgba(15,23,42,.08);--accent:#059669;--accent-ink:#047857;--accent-soft:rgba(5,150,105,.1);--on-accent:#fff;--shadow:0 8px 24px rgba(15,23,42,.06);
+  --hero:radial-gradient(120% 140% at 0% 0%,rgba(16,185,129,.22) 0%,rgba(59,130,246,.12) 50%,rgba(255,255,255,.9) 80%);--hero-ink:#0b1324;--hero-line:rgba(5,150,105,.25);--hero-track:rgba(15,23,42,.08);--hero-bar:linear-gradient(90deg,#059669,#3b82f6);--track:rgba(15,23,42,.06);--bar:linear-gradient(180deg,#10b981,#059669);--bar-soft:rgba(100,116,139,.2);--warn:#b45309}
+[data-concept=B][data-theme=light]{background-image:radial-gradient(circle at 12% 0%,rgba(59,130,246,.12),transparent 40%),radial-gradient(circle at 90% 90%,rgba(16,185,129,.1),transparent 40%)}
+[data-concept=B] .card{backdrop-filter:blur(18px)}
+[data-concept=B] nav.tabs .wrap{gap:6px;align-items:center}
+[data-concept=B] nav.tabs a{border:0;border-radius:10px;height:36px}
+[data-concept=B] nav.tabs a.on{background:var(--accent-soft);color:var(--accent-ink)}
+
+/* ============ Konsep C — Buku Kas Editorial ============ */
+[data-concept=C]{--r-sm:6px;--r-md:8px;--r-lg:10px;--r-xl:12px}
+[data-concept=C][data-theme=light]{--page:#f7f4ee;--surface:#fffdf8;--subtle:#f2eee5;--header:#f7f4ee;--ink:#1c1a17;--muted:#77705f;--line:#e3dccd;--accent:#1f5f4a;--accent-ink:#1f5f4a;--accent-soft:#e3eee8;--on-accent:#fffdf8;--shadow:none;
+  --hero:#fffdf8;--hero-ink:#1c1a17;--hero-line:#e3dccd;--hero-track:#ece6d9;--hero-bar:#1f5f4a;--track:#ece6d9;--bar:#1f5f4a;--bar-soft:#d8d0bf;--warn:#a5481e}
+[data-concept=C][data-theme=dark]{--page:#16140f;--surface:#1d1a14;--subtle:#221f18;--header:#16140f;--ink:#efe9dc;--muted:#a39a86;--line:#332e24;--accent:#7cc4a4;--accent-ink:#8fd1b2;--accent-soft:rgba(124,196,164,.12);--on-accent:#10241c;--shadow:none;
+  --hero:#1d1a14;--hero-ink:#efe9dc;--hero-line:#332e24;--hero-track:#2c281f;--hero-bar:#7cc4a4;--track:#2c281f;--bar:#7cc4a4;--bar-soft:#3a3428;--warn:#e7a07a}
+[data-concept=C] h2.title,[data-concept=C] .hero-main .big,[data-concept=C] .brand{font-family:'Newsreader',Georgia,serif}
+[data-concept=C] h2.title{font-size:24px;font-weight:600}
+[data-concept=C] .hero-main .big{font-family:'JetBrains Mono',monospace;font-weight:500;font-size:42px}
+[data-concept=C] .brand{font-size:22px;font-weight:600}
+[data-concept=C] .brand .logo{border-radius:50%;font-family:'Newsreader',serif}
+[data-concept=C] .card{border-width:1px 0 0;border-radius:0;padding:20px 0 0;background:transparent}
+[data-concept=C] .hero-main{border-width:1px 0;border-radius:0;padding:28px 0}
+[data-concept=C] .kpi{border-top:1px solid var(--line)}
+[data-concept=C] .kpi .dot{display:none}
+[data-concept=C] .eyebrow{letter-spacing:.12em}
+[data-concept=C] .tx-ic{display:none}
+[data-concept=C] .tx-row{grid-template-columns:1fr auto auto;padding:12px 0;border-top:1px dotted var(--line)}
+[data-concept=C] .chip{background:transparent!important;border:1px solid var(--line);color:var(--muted)!important;border-radius:4px}
+[data-concept=C] .pocket{background:transparent;border:0;border-left:3px solid var(--accent);border-radius:0;padding:4px 0 4px 12px}
+[data-concept=C] nav.tabs a{font-family:'Newsreader',serif;font-size:17px;font-weight:600}
+[data-concept=C] .chart .b i{border-radius:2px}
+@media (max-width:700px){[data-concept=C] .tx-row{grid-template-columns:1fr auto}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><div class="logo">G</div><div>Gahasa Purba<small>Keuangan Pribadi</small></div></div>
+    <div class="period"><span class="select">2026</span><span class="select">November</span></div>
+    <div class="spacer"></div>
+    <span class="btn ghost hide-m">👁 Terbuka</span>
+    <span class="btn ghost">🔒<span class="hide-m">Kunci</span></span>
+    <span class="btn hide-m">✨ AI Chat</span>
+    <span class="btn primary hide-m">＋ Catat</span>
+  </div>
+</header>
+<nav class="tabs"><div class="wrap">
+  <a class="on" href="#">▦ Ringkasan</a><a href="#">◔ Diagram Tahunan</a><a href="#">☰ Transaksi</a><a href="#">◎ Budget & Tabungan</a><a href="#">⌂ Aset & Pensiun</a>
+</div></nav>
+
+<main><div class="wrap">
+  <section class="hero">
+    <div class="hero-main">
+      <div class="label">Total Net Worth</div>
+      <div class="big num">Rp186.450.000</div>
+      <div class="sub">Likuid Rp142.300.000 · Non-likuid Rp44.150.000</div>
+      <div class="progress"><i style="width:74.6%"></i></div>
+      <div class="hero-meta"><span>74,6% menuju target</span><span class="num">Target Rp250.000.000</span></div>
+    </div>
+    <div class="kpis">
+      <div class="card kpi"><div class="dot" style="background:var(--accent-soft);color:var(--accent-ink)">↓</div><div><div class="l">Income November</div><div class="v num">Rp10.250.000</div></div><span class="s" style="background:var(--accent-soft);color:var(--accent-ink)">+Bonus</span></div>
+      <div class="card kpi"><div class="dot" style="background:var(--up-bg);color:var(--up-ink)">↑</div><div><div class="l">Pengeluaran / Budget 65%</div><div class="v num">Rp4.812.300</div></div><span class="s" style="background:var(--subtle);color:var(--muted)">72%</span></div>
+      <div class="card kpi"><div class="dot" style="background:var(--sav-bg);color:var(--sav-ink)">◎</div><div><div class="l">Tabungan & Investasi 35%</div><div class="v num">Rp3.587.500</div></div><span class="s" style="background:var(--subtle);color:var(--muted)">6 kantong</span></div>
+    </div>
+  </section>
+
+  <section class="two">
+    <div class="card">
+      <div class="eyebrow">Alokasi November</div>
+      <h2 class="title">Sisa budget Rp1.850.200</h2>
+      <div class="alloc" id="alloc"></div>
+    </div>
+    <div class="card">
+      <div class="eyebrow">Tren 12 bulan</div>
+      <h2 class="title">Pengeluaran per bulan</h2>
+      <div class="chart" id="chart"></div>
+    </div>
+  </section>
+
+  <section class="card tx">
+    <div class="tx-head"><div><div class="eyebrow">Transaksi</div><h2 class="title">November 2026 · 56 transaksi</h2></div><div class="search">🔍 Cari transaksi…</div><span class="btn hide-m">⚲ Filter</span></div>
+    <div class="tx-list" id="tx"></div>
+  </section>
+
+  <section class="card" style="margin-top:20px">
+    <div class="eyebrow">Kantong Bank Jago</div>
+    <h2 class="title">Tabungan & Investasi</h2>
+    <div class="pockets" id="pockets"></div>
+  </section>
+</div></main>
+
+<div class="fab">＋</div>
+<nav class="bottomnav"><a class="on" href="#"><b>▦</b>Ringkasan</a><a href="#"><b>◔</b>Diagram</a><a href="#"><b>☰</b>Transaksi</a><a href="#"><b>◎</b>Budget</a><a href="#"><b>⌂</b>Aset</a></nav>
+
+<script>
+const q=new URLSearchParams(location.search);
+document.documentElement.dataset.concept=q.get('concept')||'A';
+document.documentElement.dataset.theme=q.get('theme')||'light';
+const rp=n=>'Rp'+n.toLocaleString('id-ID');
+const alloc=[['Housing',21,2152500,1850000,'#6366f1'],['Subscriptions',11,1127500,486000,'#8b5cf6'],['Daily Needs',25,2562500,2106300,'#ec4899'],['Shopping',8,820000,370000,'#f59e0b']];
+document.getElementById('alloc').innerHTML=alloc.map(([n,p,b,u,c])=>{const pct=Math.round(u/b*100);return `<div class="row"><div class="name"><span class="sw" style="background:${c}"></span>${n} <span style="color:var(--muted);font-weight:500">${p}%</span></div><div class="amt num"><b>${rp(u)}</b> / ${rp(b)}</div><div class="progress"><i style="width:${pct}%;background:${c}"></i></div><div class="meta"><span>${pct}% terpakai</span><span class="num">sisa ${rp(b-u)}</span></div></div>`}).join('');
+const months=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];const sp=[5.1,4.4,6.8,5.9,6.2,5.5,4.9,6.0,5.7,6.6,4.8,0];
+document.getElementById('chart').innerHTML=`<div class="limit" style="bottom:${22+6.66/7.5*168}px">Budget 65%</div>`+sp.map((v,i)=>`<div class="b ${i===10?'cur':''}"><i style="height:${Math.max(2,v/7.5*168)}px"></i><span>${months[i]}</span></div>`).join('');
+const tx=[['Hari ini · Jumat 20 Nov'],['☕','Kopi susu','09.15 · Bank Jago','Daily Needs','var(--daily-bg)','var(--daily-ink)',28000],['🚗','Grab ke kantor','08.02 · Bank Jago','Daily Needs','var(--daily-bg)','var(--daily-ink)',23500],['Kamis 19 Nov'],['📺','Langganan streaming','20.40 · Bank Mandiri','Subscriptions','var(--subs-bg)','var(--subs-ink)',186000],['⚡','Token listrik','18.10 · Bank Mandiri','Housing','var(--house-bg)','var(--house-ink)',200000],['🛍️','Kaos polos','13.25 · Bank Jago','Shopping','var(--shop-bg)','var(--shop-ink)',149000],['🍜','Makan siang','12.05 · Tunai','Daily Needs','var(--daily-bg)','var(--daily-ink)',35000]];
+document.getElementById('tx').innerHTML=tx.map(r=>r.length===1?`<div class="day">${r[0]}</div>`:`<div class="tx-row"><div class="tx-ic">${r[0]}</div><div><div class="tx-d">${r[1]}</div><div class="tx-m">${r[2]}</div></div><span class="chip" style="background:${r[4]};color:${r[5]}">${r[3]}</span><div class="tx-a num">−${rp(r[6])}</div></div>`).join('');
+const pockets=[['General 10%',8450000],['Marriage 5%',4225000],['Family 5%',4225000],['Social 5%',4225000],['Emergency 5%',4225000],['Emas 2,5%',2112500],['Saham & Reksadana 2,5%',2112500]];
+document.getElementById('pockets').innerHTML=pockets.map(([n,v])=>`<div class="pocket"><div class="n">${n}</div><div class="v num">${rp(v)}</div></div>`).join('');
+</script>
+</body>
+</html>
