@@ -4,7 +4,7 @@ import { CheckCircle2, Plus } from 'lucide-react';
 import { localDateString } from '../../lib/dates';
 import type { Category, Transaction, TransactionInput } from '../../types/models';
 import { Alert, Button, Dialog, Field, Segmented } from '../../ui';
-import { CategoryIcon, categoryInfo, dayLabel, EXPENSE_GROUPS, Money, timeLabel } from '../common';
+import { CategoryIcon, categoryInfo, dayLabel, daySpendingTitle, EXPENSE_GROUPS, Money, timeLabel } from '../common';
 
 interface Props {
   open: boolean;
@@ -25,7 +25,7 @@ function timeOf(iso: string | null | undefined) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
-/** Catat / ubah satu pengeluaran. Setelah tersimpan menampilkan rekap hari itu. */
+/** Catat / ubah satu pengeluaran. Setelah tersimpan menampilkan rekap pengeluaran pada tanggal tersebut. */
 export default function TransactionFormDialog({ open, onClose, initialData, categories, transactions, onAdd, onUpdate }: Props) {
   const isEdit = !!initialData;
   const today = localDateString();
@@ -131,8 +131,8 @@ export default function TransactionFormDialog({ open, onClose, initialData, cate
             <div className="gf-tx-right"><div className="gf-tx-amount"><Money value={saved.tx.amount} signed="-" /></div></div>
           </div>
         </div>
-        <div className="gf-day" style={{ paddingTop: 18 }}><span>Pengeluaran hari itu ({day.list.length})</span><span className="gf-day-total">Total <Money value={day.total} /></span></div>
-        <ul style={{ listStyle: 'none', maxHeight: 240, overflow: 'auto' }}>
+        <div className="gf-day" style={{ paddingTop: 18 }}><span>{daySpendingTitle(saved.tx.date, today)} ({day.list.length})</span><span className="gf-day-total">Total <Money value={day.total} /></span></div>
+        <ul className="gf-day-list" style={{ maxHeight: 240 }}>
           {day.list.map(t => (
             <li key={t.id} className="gf-asset-row" style={{ gridTemplateColumns: 'minmax(0,1fr) auto', background: t.id === saved.tx.id ? 'var(--subtle)' : undefined }}>
               <div style={{ minWidth: 0 }}>

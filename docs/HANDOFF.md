@@ -109,6 +109,15 @@ Lain-lain: toast dibersihkan saat aplikasi dikunci (bisa memuat nama transaksi).
 - LICENSE MIT, `package.json` v2.0.0 + metadata, README & `.env.example` ditulis ulang.
 - Master Checklist siklus 4 (1 Des): 101 kasus × 4 matriks, 0 FAIL, 0 catatan visual (P03 CSP & P08 Dependabot lulus; X01–X06 lulus uji manual pemilik). Google Sheet diperbarui.
 
+## 10b. Perapian tampilan iPhone (2 Des 2026)
+
+Dari screenshot pemilik (iPhone, Safari):
+- **Kartu & header menempel tepi layar di semua HP**: `main.gf-main { padding: … 0 … }` dan `.gf-header-row { padding: 12px 0 }` memakai bentuk singkat `padding` yang me-nol-kan padding samping `.gf-container`. Kini hanya padding atas/bawah yang ditulis; jarak tepi 16px kembali.
+- **Kolom Tanggal/Jam keluar dari kartu & kolom jam menempel ke pilihan rekening** (AI Chat, Catat, filter Transaksi): `input[type=date|time]` di Safari iOS punya lebar minimum bawaan. `.gf-input[type=date|time]` kini `min-width: 0; display: block`, teks rata kiri, dan `appearance: none` khusus iOS (`@supports (-webkit-touch-callout: none)`). Jarak `.gf-ai-item` 10px.
+- **Typo** "Pengeluaran hari itu" → `daySpendingTitle()` di `features/common.tsx`: "Pengeluaran hari ini" / "kemarin" / "Pengeluaran Senin, 30 Nov" (uji `common.test.ts`).
+- Baris yang disorot di lembar "tersimpan" kini berjarak (`.gf-day-list`).
+- Alat uji baru **`npm run look:ios <folder>`** (`e2e/look-ios.mjs`): mesin WebKit (Safari) ukuran iPhone 17 Pro Max, terang & gelap, 8 layar (5 halaman + AI Chat, lembar tersimpan, Catat); memeriksa geser horizontal, elemen keluar layar/kotak, kolom isian menempel, dan isi halaman yang menempel tepi layar. Pakai mock Supabase yang sama lewat adapter Puppeteer→Playwright. Sekali pasang: `npx playwright install webkit`. Catatan: WebKit desktop tidak meniru lebar minimum kolom tanggal iOS — kolom tanggal tetap perlu dicek di iPhone nyata.
+
 ## 11. Terbuka / berikutnya
 
 - Rilis GitHub **v2.0.0** dan **v2.0.1** (audit kolom) dibuat 1 Des 2026.

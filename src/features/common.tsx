@@ -70,14 +70,28 @@ const DAY_FMT = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeri
 const TIME_FMT = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
 
 /** "Hari ini · Jumat, 20 Nov" untuk tanggal YYYY-MM-DD. */
-export function dayLabel(date: string, today: string): string {
-  const [y, m, d] = date.split('-').map(Number);
-  const label = DAY_FMT.format(new Date(y, m - 1, d));
-  if (date === today) return `Hari ini · ${label}`;
+function yesterdayOf(today: string): string {
   const t = new Date(today + 'T00:00:00');
   t.setDate(t.getDate() - 1);
-  const yesterday = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
-  return date === yesterday ? `Kemarin · ${label}` : label;
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+}
+
+function dayName(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return DAY_FMT.format(new Date(y, m - 1, d));
+}
+
+export function dayLabel(date: string, today: string): string {
+  const label = dayName(date);
+  if (date === today) return `Hari ini · ${label}`;
+  return date === yesterdayOf(today) ? `Kemarin · ${label}` : label;
+}
+
+/** Judul daftar pengeluaran satu hari: "hari ini", "kemarin", atau nama hari & tanggal. */
+export function daySpendingTitle(date: string, today: string): string {
+  if (date === today) return 'Pengeluaran hari ini';
+  if (date === yesterdayOf(today)) return 'Pengeluaran kemarin';
+  return `Pengeluaran ${dayName(date)}`;
 }
 
 export function timeLabel(iso: string | null | undefined): string {

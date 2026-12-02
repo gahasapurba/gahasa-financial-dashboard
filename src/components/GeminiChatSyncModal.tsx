@@ -1,7 +1,7 @@
 import { Check, CheckCircle2, Copy, Sparkles, Trash2 } from 'lucide-react';
 import { useAiChat, type AiChatProps } from './ai-chat/useAiChat';
 import { Alert, Button, Dialog, Field, IconButton, Segmented } from '../ui';
-import { CategoryIcon, categoryInfo, dayLabel, Money, timeLabel } from '../features/common';
+import { CategoryIcon, categoryInfo, dayLabel, daySpendingTitle, Money, timeLabel } from '../features/common';
 import { localDateString } from '../lib/dates';
 
 const ACCOUNTS = ['Bank Mandiri', 'Bank Jago', 'Tunai / Cash'];
@@ -28,10 +28,10 @@ function AiChatDialog(props: AiChatProps) {
           <Button variant="primary" onClick={c.handleClose}>Selesai</Button>
         </>}
       >
-        <div className="gf-day" style={{ paddingTop: 0 }}><span>Pengeluaran hari itu ({c.dayTransactions.length})</span><span className="gf-day-total">Total <Money value={c.totalDaySpent} /></span></div>
-        <ul style={{ listStyle: 'none', maxHeight: 320, overflow: 'auto' }}>
+        <div className="gf-day" style={{ paddingTop: 0 }}><span>{daySpendingTitle(c.submittedBatch.date, today)} ({c.dayTransactions.length})</span><span className="gf-day-total">Total <Money value={c.totalDaySpent} /></span></div>
+        <ul className="gf-day-list" style={{ maxHeight: 320 }}>
           {c.dayTransactions.map(t => (
-            <li key={t.id} className="gf-asset-row" style={{ gridTemplateColumns: 'minmax(0,1fr) auto', background: ids.has(t.id) ? 'var(--accent-soft)' : undefined, borderRadius: 8, paddingInline: 8 }}>
+            <li key={t.id} className="gf-asset-row" style={{ gridTemplateColumns: 'minmax(0,1fr) auto', background: ids.has(t.id) ? 'var(--accent-soft)' : undefined }}>
               <div style={{ minWidth: 0 }}>
                 <div className="gf-tx-desc" style={{ fontSize: 13 }}>{t.description}{ids.has(t.id) && <span className="gf-sr"> (baru)</span>}</div>
                 <div className="gf-tx-meta">{timeLabel(t.created_at) || '—'} · {categoryInfo(t.category).label} · {t.account || 'Bank Jago'}</div>

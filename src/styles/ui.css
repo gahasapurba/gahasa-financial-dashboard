@@ -157,6 +157,13 @@ button.gf-chip[aria-pressed='true'] { background: var(--accent-soft); color: var
 .gf-input:focus, .gf-select:focus, .gf-textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .gf-input[aria-invalid='true'] { border-color: var(--danger); }
 .gf-textarea { min-height: 120px; resize: vertical; line-height: 1.5; }
+/* Tanggal & jam: Safari iOS memberi lebar minimum bawaan yang mengabaikan width:100%,
+   sehingga kolom keluar dari kartunya dan mendorong kolom di sebelahnya. */
+.gf-input[type='date'], .gf-input[type='time'] { display: block; min-width: 0; max-width: 100%; text-align: left; }
+.gf-input[type='date']::-webkit-date-and-time-value, .gf-input[type='time']::-webkit-date-and-time-value { text-align: left; margin: 0; }
+@supports (-webkit-touch-callout: none) { /* hanya iOS */
+  .gf-input[type='date'], .gf-input[type='time'] { -webkit-appearance: none; appearance: none; }
+}
 .gf-select {
   appearance: none; -webkit-appearance: none; padding-right: 32px; cursor: pointer; font-weight: 600;
   background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
@@ -193,6 +200,9 @@ button.gf-chip[aria-pressed='true'] { background: var(--accent-soft); color: var
 .gf-tx-actions { display: flex; gap: 4px; }
 .gf-tx-right { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
 .gf-day-total { text-transform: none; letter-spacing: 0; font-weight: 600; }
+/* Rekap per hari di lembar "tersimpan": baris tidak saling menempel saat disorot */
+.gf-day-list { list-style: none; display: grid; gap: 4px; overflow: auto; }
+.gf-day-list > .gf-asset-row { border-top: 0; border-radius: 10px; padding-inline: 10px; }
 .gf-period .gf-select { min-width: 92px; }
 .gf-period .gf-select + .gf-sr + .gf-select, .gf-period #gf-month { min-width: 136px; }
 
@@ -245,17 +255,18 @@ button.gf-chip[aria-pressed='true'] { background: var(--accent-soft); color: var
 .gf-pocket-name { font-size: 12px; font-weight: 600; color: var(--muted); display: flex; align-items: center; gap: 6px; }
 .gf-pocket-value { font-size: 15px; font-weight: 700; margin-top: 6px; overflow-wrap: anywhere; }
 
-main.gf-main { padding: 28px 0 64px; min-height: calc(100vh - 140px); }
+/* Hanya atas/bawah: padding samping datang dari .gf-container (bentuk singkat `padding` dulu me-nol-kannya) */
+main.gf-main { padding-top: 28px; padding-bottom: 64px; min-height: calc(100vh - 140px); }
 
 /* ---------- Ponsel ---------- */
 @media (max-width: 760px) {
   .gf-container { padding-left: max(16px, var(--safe-left)); padding-right: max(16px, var(--safe-right)); }
-  .gf-header-row { flex-wrap: wrap; min-height: 0; padding: 12px 0; gap: 10px; }
+  .gf-header-row { flex-wrap: wrap; min-height: 0; padding-top: 12px; padding-bottom: 12px; gap: 10px; }
   .gf-period { order: 3; margin-left: 0; width: 100%; }
   .gf-period .gf-select { flex: 1; }
   .gf-hide-m { display: none !important; }
   .gf-tabs { display: none; }
-  main.gf-main { padding: 18px 0 calc(var(--safe-bottom) + 120px); }
+  main.gf-main { padding-top: 18px; padding-bottom: calc(var(--safe-bottom) + 120px); }
   .gf-hero-wrap, .gf-grid-2, .gf-grid-3 { grid-template-columns: minmax(0, 1fr); }
   .gf-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gf-kpis { grid-template-rows: none; }
@@ -342,11 +353,12 @@ main.gf-main:focus { outline: none; }
 @media (max-width: 760px) { .gf-field .gf-seg { display: flex; } .gf-field .gf-seg button { flex: 1; } }
 
 /* ---------- AI Chat ---------- */
-.gf-ai-item { display: grid; grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px; }
+.gf-ai-item { display: grid; grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1.3fr); gap: 10px; }
+.gf-ai-item > * { min-width: 0; }
 .gf-steps { padding-left: 20px; display: grid; gap: 6px; font-size: 14px; line-height: 1.5; color: var(--muted); }
 .gf-steps strong { color: var(--ink); }
 .gf-pre { white-space: pre-wrap; font-family: var(--font-mono); font-size: 13px; line-height: 1.55; padding: 12px 14px; border-radius: var(--r-sm); background: var(--subtle); border: 1px solid var(--line); color: var(--ink); }
-@media (max-width: 760px) { .gf-ai-item { grid-template-columns: 1fr 1fr; } .gf-ai-item > select:last-of-type { grid-column: 1 / -1; } }
+@media (max-width: 760px) { .gf-ai-item { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .gf-ai-item > select:last-of-type { grid-column: 1 / -1; } }
 
 /* ---------- Layar kunci & tautan ---------- */
 .gf-lock { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 16px; overflow: auto;
