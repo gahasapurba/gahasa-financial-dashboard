@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { currentOpener } from './opener';
 
 interface DialogProps {
   open: boolean;
@@ -36,15 +37,17 @@ export default function Dialog({ open, onClose, title, description, children, fo
 
   useEffect(() => {
     if (!open) return;
-    const opener = document.activeElement as HTMLElement | null;
+    const opener = currentOpener();
     openCount++;
     document.body.style.overflow = 'hidden';
 
     const el = panel.current;
+    // On the stack before focusing, so a dialog opened from another dialog is already the topmost one
+    // when its first field takes focus (the parent's focus guard below then leaves it alone).
+    if (el) stack.push(el);
     const first = (initialFocus && el?.querySelector<HTMLElement>(initialFocus)) || el?.querySelector<HTMLElement>(FOCUSABLE);
     (first || el)?.focus();
-
-    if (el) stack.push(el);
+    let backwards = false;
     const onKey = (e: KeyboardEvent) => {
       // Dialog bertumpuk: hanya yang paling atas menangani keyboard.
       if (!el || stack[stack.length - 1] !== el) return;
@@ -52,6 +55,7 @@ export default function Dialog({ open, onClose, title, description, children, fo
         e.stopPropagation();
         onCloseRef.current();
       } else if (e.key === 'Tab' && el) {
+        backwards = e.shiftKey;
         const items = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(n => n.offsetParent !== null);
         if (items.length === 0) { e.preventDefault(); return; }
         const firstItem = items[0];
@@ -60,9 +64,19 @@ export default function Dialog({ open, onClose, title, description, children, fo
         else if (!e.shiftKey && document.activeElement === lastItem) { e.preventDefault(); firstItem.focus(); }
       }
     };
+    // Safari (macOS) skips links on Tab unless the user enabled it, so focus can step past the last
+    // item without the keydown check above seeing it. Whatever the path, focus leaving the topmost
+    // dialog is pulled back in.
+    const onFocusIn = (e: FocusEvent) => {
+      if (!el || stack[stack.length - 1] !== el || el.contains(e.target as Node)) return;
+      const items = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(n => n.offsetParent !== null);
+      (items.length ? (backwards ? items[items.length - 1] : items[0]) : el).focus();
+    };
     document.addEventListener('keydown', onKey, true);
+    document.addEventListener('focusin', onFocusIn);
     return () => {
       document.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('focusin', onFocusIn);
       if (el) stack.splice(stack.lastIndexOf(el), 1);
       openCount--;
       if (openCount === 0) document.body.style.overflow = '';
