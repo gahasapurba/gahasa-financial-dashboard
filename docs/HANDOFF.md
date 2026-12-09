@@ -118,6 +118,14 @@ Dari screenshot pemilik (iPhone, Safari):
 - Baris yang disorot di lembar "tersimpan" kini berjarak (`.gf-day-list`).
 - Alat uji baru **`npm run look:ios <folder>`** (`e2e/look-ios.mjs`): mesin WebKit (Safari) ukuran iPhone 17 Pro Max, terang & gelap, 8 layar (5 halaman + AI Chat, lembar tersimpan, Catat); memeriksa geser horizontal, elemen keluar layar/kotak, kolom isian menempel, dan isi halaman yang menempel tepi layar. Pakai mock Supabase yang sama lewat adapter Puppeteer→Playwright. Sekali pasang: `npx playwright install webkit`. Catatan: WebKit desktop tidak meniru lebar minimum kolom tanggal iOS — kolom tanggal tetap perlu dicek di iPhone nyata.
 
+## 10c. Uji Chrome + Safari (10 Des 2026)
+Aturan pemilik (9 Des): **setiap perubahan wajib diuji** di Chrome dan Safari, web + ponsel, terang + gelap (Android/iOS/Windows/Mac lewat emulasi; jangan memasang Xcode/Android Studio).
+- `e2e/browserLaunch.mjs` (dipindah dari cnt-it-apd-web): `BROWSER=chrome` (default, puppeteer seperti dulu) | `webkit` (Playwright WebKit = Safari; viewport < 768 px = iPhone) | `android` (Chromium mode Android). Dipakai `ui-smoke`, `router`, `flows`, `a11y`, `look`, `look-dialogs`, `checklist/run.mjs` (`pwa.mjs` tetap Chromium karena CDP service worker).
+- `node e2e/safari.mjs` = **Safari asli** (safaridriver; sekali `sudo safaridriver --enable` + Develop → Allow Remote Automation). Hanya layar login produksi: Safari asli tidak bisa memakai Supabase tiruan.
+- **Bug Safari yang diperbaiki** (`src/ui/Dialog.tsx`): (1) Safari macOS tidak memfokuskan tombol yang diklik mouse → fokus tidak kembali ke pembuka saat dialog ditutup → `src/ui/opener.ts` (`currentOpener()`); (2) Safari melewati tautan saat Tab, jadi fokus bisa keluar dari dialog tanpa terdeteksi → penjaga `focusin` mengembalikan fokus ke dialog teratas; dialog masuk tumpukan sebelum memfokuskan isinya (dialog bertumpuk aman).
+- Uji D04 diperbarui (judul rekap kini "Pengeluaran hari ini/kemarin/<hari>", sejak `f56d686`); B08 di WebKit memakai Option+Tab (cara pengguna Safari mencapai tautan).
+- Hasil 10 Des: Chrome/WebKit/Android masing-masing smoke 9, router 10, flows 34, a11y 68 pemeriksaan 0 pelanggaran, look & look-dialogs OK, checklist 0 FAIL (94–95 PASS/matriks, sisanya MANUAL/N/A); CSP flows; Safari asli 32/0; RLS 50/50; unit 38/38.
+
 ## 11. Terbuka / berikutnya
 
 - Rilis GitHub **v2.0.0** dan **v2.0.1** (audit kolom) dibuat 1 Des 2026.

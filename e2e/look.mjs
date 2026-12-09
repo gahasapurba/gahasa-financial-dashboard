@@ -5,9 +5,8 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import puppeteer from 'puppeteer-core';
+import { launchBrowser } from './browserLaunch.mjs';
 import { installMock, MOCK_PATH } from './mock-supabase.mjs';
-import { findChrome } from './chrome.mjs';
 
 const [outDir, ...routesArg] = process.argv.slice(2);
 if (!outDir) { console.error('Pakai: node e2e/look.mjs <folder> [rute...]'); process.exit(2); }
@@ -26,7 +25,7 @@ const problems = [];
 let browser;
 try {
   for (let i = 0; i < 60; i++) { try { if ((await fetch(ORIGIN)).ok) break; } catch { /* belum siap */ } await sleep(250); }
-  browser = await puppeteer.launch({ executablePath: findChrome(), headless: true });
+  browser = await launchBrowser(process.cwd());
   const VIEWPORTS = { web: { width: 1440, height: 900, deviceScaleFactor: 1 }, hp: { width: 430, height: 932, deviceScaleFactor: 2, isMobile: true, hasTouch: true } };
 
   for (const route of ROUTES) {

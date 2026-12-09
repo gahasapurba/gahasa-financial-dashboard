@@ -4,9 +4,8 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import puppeteer from 'puppeteer-core';
+import { launchBrowser } from './browserLaunch.mjs';
 import { installMock, MOCK_PATH } from './mock-supabase.mjs';
-import { findChrome } from './chrome.mjs';
 import { composite, VIEWPORTS } from './composite.mjs';
 
 const outDir = process.argv[2];
@@ -55,7 +54,7 @@ const problems = [];
 let browser;
 try {
   for (let i = 0; i < 60; i++) { try { if ((await fetch(ORIGIN)).ok) break; } catch { /* belum siap */ } await sleep(250); }
-  browser = await puppeteer.launch({ executablePath: findChrome(), headless: true });
+  browser = await launchBrowser(process.cwd());
   for (const sc of SCENES) {
     const shots = {};
     for (const theme of ['light', 'dark']) {

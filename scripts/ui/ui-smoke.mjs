@@ -9,24 +9,12 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import puppeteer from 'puppeteer-core';
+import { launchBrowser } from '../../e2e/browserLaunch.mjs';
 
 const PORT = 5189;
 const URL = `http://localhost:${PORT}/`;
 const outDir = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'gf-ui-'));
 fs.mkdirSync(outDir, { recursive: true });
-
-function findChrome() {
-  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
-  const sys = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-  if (fs.existsSync(sys)) return sys;
-  const base = path.join(os.homedir(), 'Library/Caches/ms-playwright');
-  for (const d of (fs.existsSync(base) ? fs.readdirSync(base) : []).filter(d => /^chromium-\d+$/.test(d)).sort().reverse()) {
-    const p = path.join(base, d, 'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing');
-    if (fs.existsSync(p)) return p;
-  }
-  throw new Error('Chrome tidak ditemukan. Set CHROME_PATH.');
-}
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { cond ? pass++ : fail++; console.log(`${cond ? 'PASS' : 'FAIL'}  ${name} ${extra}`); };
@@ -40,7 +28,7 @@ try {
     try { if ((await fetch(URL)).ok) break; } catch { /* belum siap */ }
     await new Promise(r => setTimeout(r, 250));
   }
-  browser = await puppeteer.launch({ executablePath: findChrome(), headless: true });
+  browser = await launchBrowser(process.cwd());
 
   // --- Desktop ---
   const page = await browser.newPage();

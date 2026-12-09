@@ -3,9 +3,8 @@
 //   node e2e/router.mjs
 import { spawn } from 'node:child_process';
 import path from 'node:path';
-import puppeteer from 'puppeteer-core';
+import { launchBrowser } from './browserLaunch.mjs';
 import { installMock, MOCK_PATH } from './mock-supabase.mjs';
-import { findChrome } from './chrome.mjs';
 
 const PORT = 5193;
 const ORIGIN = `http://localhost:${PORT}`;
@@ -21,7 +20,7 @@ const vite = spawn(path.join('node_modules', '.bin', 'vite'), ['--port', String(
 let browser;
 try {
   for (let i = 0; i < 60; i++) { try { if ((await fetch(ORIGIN)).ok) break; } catch { /* belum siap */ } await sleep(250); }
-  browser = await puppeteer.launch({ executablePath: findChrome(), headless: true });
+  browser = await launchBrowser(process.cwd());
   const page = await browser.newPage();
   await page.emulateTimezone('Asia/Jakarta');
   await page.setViewport({ width: 1366, height: 900 });

@@ -11,10 +11,9 @@ import { spawn, execSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import puppeteer from 'puppeteer-core';
+import { launchBrowser } from '../browserLaunch.mjs';
 import { installMock, MOCK_PATH, TEST_PASSWORD } from '../mock-supabase.mjs';
 import { TEST_EMAIL, TEST_PIN } from '../fixtures.mjs';
-import { findChrome } from '../chrome.mjs';
 
 const OUT = path.resolve(process.argv[2] || 'checklist-hasil');
 fs.mkdirSync(path.join(OUT, 'gagal'), { recursive: true });
@@ -251,7 +250,8 @@ T('B07', 'Navigasi & tema', 'Tombol tema: Sistem → Terang → Gelap, tersimpan
   expect((await theme()) === mx.theme, 'tema tidak tersimpan');
 });
 T('B08', 'Navigasi & tema', 'Tautan "Lewati ke konten" muncul saat Tab pertama', async ({ page }) => {
-  await page.keyboard.press('Tab');
+  // Safari (macOS) melewati tautan saat Tab kecuali diaktifkan pengguna; tautan dicapai dengan Option+Tab.
+  await page.keyboard.press(process.env.BROWSER === 'webkit' ? 'Alt+Tab' : 'Tab');
   expect(await page.evaluate(() => document.activeElement?.classList.contains('gf-skip')), 'skip link tidak fokus pertama');
 });
 T('B09', 'Navigasi & tema', 'Tombol ＋ (HP) membuka pilihan Catat / AI Chat / status', async ({ h, mx }) => {
@@ -338,7 +338,7 @@ T('D04', 'Catat transaksi', 'Simpan → tersimpan ke database + layar sukses + r
   await h.click('.gf-dialog button', /^Simpan$/);
   expect(mock.store.transactions.length === n + 1, 'tidak tersimpan');
   const d = await h.dlg();
-  expect(/Pengeluaran tersimpan/i.test(d) && /Pengeluaran hari itu/i.test(d), 'layar sukses/rekap tidak tampil');
+  expect(/Pengeluaran tersimpan/i.test(d) && /Pengeluaran (hari ini|kemarin|Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu)/i.test(d), 'layar sukses/rekap tidak tampil');
 });
 T('D05', 'Catat transaksi', '"Catat lagi" mengosongkan form', async ({ page, h }) => {
   await h.click('.gf-dialog button', /Catat lagi/);
@@ -790,7 +790,7 @@ const startedAt = new Date();
 try {
   const prodCounts = prodCountsNow();
   for (let i = 0; i < 60; i++) { try { if ((await fetch(ORIGIN)).ok) break; } catch { /* belum siap */ } await sleep(250); }
-  browser = await puppeteer.launch({ executablePath: findChrome(), headless: true });
+  browser = await launchBrowser(process.cwd());
 
   // Kasus produksi: sekali.
   for (const c of CASES.filter(c => c.prod && !c.last)) {

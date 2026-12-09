@@ -5,9 +5,8 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import puppeteer from 'puppeteer-core';
+import { launchBrowser } from './browserLaunch.mjs';
 import { installMock, MOCK_PATH } from './mock-supabase.mjs';
-import { findChrome } from './chrome.mjs';
 import { VIEWPORTS } from './composite.mjs';
 
 const require = createRequire(import.meta.url);
@@ -54,7 +53,7 @@ const seen = new Map();
 let browser;
 try {
   for (let i = 0; i < 60; i++) { try { if ((await fetch(ORIGIN)).ok) break; } catch { /* belum siap */ } await sleep(250); }
-  browser = await puppeteer.launch({ executablePath: findChrome(), headless: true });
+  browser = await launchBrowser(process.cwd());
   for (const sc of SCENES) for (const theme of ['light', 'dark']) for (const device of ['web', 'hp']) {
     const page = await browser.newPage();
     await page.emulateTimezone('Asia/Jakarta');
